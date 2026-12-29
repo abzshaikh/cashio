@@ -12,14 +12,14 @@ describe('MonthSelector', () => {
     const onPrevious = vi.fn();
     const onNext = vi.fn();
     render(<MonthSelector label="February 2026" onPrevious={onPrevious} onNext={onNext} nextDisabled={false} />);
-    fireEvent.click(screen.getByLabelText('Previous month'));
-    fireEvent.click(screen.getByLabelText('Next month'));
+    fireEvent.click(screen.getByLabelText('Show previous month'));
+    fireEvent.click(screen.getByLabelText('Show next month'));
     expect(onPrevious).toHaveBeenCalledTimes(1);
     expect(onNext).toHaveBeenCalledTimes(1);
   });
 
   it('disables "Next month" when nextDisabled is true', () => {
     render(<MonthSelector label="February 2026" onPrevious={vi.fn()} onNext={vi.fn()} nextDisabled />);
-    expect(screen.getByLabelText('Next month')).toBeDisabled();
+    expect(screen.getByLabelText('Show next month')).toBeDisabled();
   });
 });

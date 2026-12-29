@@ -7,12 +7,12 @@ import type { SavingsGoalFormValues } from '../../schemas/savingsGoalSchemas';
 describe('GoalFormDialog', () => {
   it('renders the create title', () => {
     render(<GoalFormDialog open mode="create" onClose={vi.fn()} onSubmit={vi.fn()} />);
-    expect(screen.getByRole('heading', { name: 'Add Savings Goal' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Add savings goal' })).toBeInTheDocument();
   });
 
   it('renders the edit title and populates initial values', () => {
     const initialValues: SavingsGoalFormValues = {
-      name: 'Emergency Fund',
+      name: 'Emergency fund',
       category: 'emergency_fund',
       targetAmount: 100000,
       hasTargetDate: true,
@@ -28,8 +28,8 @@ describe('GoalFormDialog', () => {
         onSubmit={vi.fn()}
       />,
     );
-    expect(screen.getByRole('heading', { name: 'Edit Savings Goal' })).toBeInTheDocument();
-    expect(screen.getByDisplayValue('Emergency Fund')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Edit savings goal' })).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Emergency fund')).toBeInTheDocument();
     expect(screen.getByDisplayValue('100000')).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Target date' })).toBeInTheDocument();
   });
@@ -45,7 +45,7 @@ describe('GoalFormDialog', () => {
     const onSubmit = vi.fn();
     render(<GoalFormDialog open mode="create" onClose={vi.fn()} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText('Target amount'), { target: { value: '5000' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Goal' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add goal' }));
     await waitFor(() => expect(screen.getByText('Enter a goal name')).toBeInTheDocument());
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -55,7 +55,7 @@ describe('GoalFormDialog', () => {
     render(<GoalFormDialog open mode="create" onClose={vi.fn()} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText('Goal name'), { target: { value: 'New Laptop' } });
     fireEvent.change(screen.getByLabelText('Target amount'), { target: { value: '0' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Goal' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add goal' }));
     await waitFor(() =>
       expect(screen.getByText('Amount must be greater than zero')).toBeInTheDocument(),
     );
@@ -67,7 +67,7 @@ describe('GoalFormDialog', () => {
     render(<GoalFormDialog open mode="create" onClose={vi.fn()} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText('Goal name'), { target: { value: 'New Laptop' } });
     fireEvent.change(screen.getByLabelText('Target amount'), { target: { value: '80000' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Goal' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add goal' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({ name: 'New Laptop', targetAmount: 80000, targetDate: null }),
@@ -81,7 +81,7 @@ describe('GoalFormDialog', () => {
     fireEvent.change(screen.getByLabelText('Goal name'), { target: { value: 'New Laptop' } });
     fireEvent.change(screen.getByLabelText('Target amount'), { target: { value: '80000' } });
     fireEvent.click(screen.getByRole('switch', { name: /Set a target date/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add Goal' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add goal' }));
     await waitFor(() =>
       expect(
         screen.getByText('Select a target date, or turn off "Set a target date"'),
@@ -98,7 +98,7 @@ describe('GoalFormDialog', () => {
     fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Category' }));
     fireEvent.click(screen.getByRole('option', { name: 'Vacation' }));
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
-    fireEvent.click(screen.getByRole('button', { name: 'Add Goal' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add goal' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ category: 'vacation' })),
     );
@@ -109,7 +109,7 @@ describe('GoalFormDialog', () => {
     render(<GoalFormDialog open mode="create" onClose={vi.fn()} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText('Goal name'), { target: { value: 'New Laptop' } });
     fireEvent.change(screen.getByLabelText('Target amount'), { target: { value: '80000' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Goal' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add goal' }));
     await waitFor(() => expect(screen.getByText('Network error')).toBeInTheDocument());
   });
 

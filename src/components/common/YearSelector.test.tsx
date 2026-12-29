@@ -12,14 +12,14 @@ describe('YearSelector', () => {
     const onPrevious = vi.fn();
     const onNext = vi.fn();
     render(<YearSelector label="2026" onPrevious={onPrevious} onNext={onNext} nextDisabled={false} />);
-    fireEvent.click(screen.getByLabelText('Previous year'));
-    fireEvent.click(screen.getByLabelText('Next year'));
+    fireEvent.click(screen.getByLabelText('Show previous year'));
+    fireEvent.click(screen.getByLabelText('Show next year'));
     expect(onPrevious).toHaveBeenCalledTimes(1);
     expect(onNext).toHaveBeenCalledTimes(1);
   });
 
   it('disables "Next year" when nextDisabled is true', () => {
     render(<YearSelector label="2026" onPrevious={vi.fn()} onNext={vi.fn()} nextDisabled />);
-    expect(screen.getByLabelText('Next year')).toBeDisabled();
+    expect(screen.getByLabelText('Show next year')).toBeDisabled();
   });
 });

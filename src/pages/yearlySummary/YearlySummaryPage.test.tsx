@@ -145,18 +145,18 @@ beforeEach(() => {
 describe('YearlySummaryPage', () => {
   it('shows a loading state while data is still loading', () => {
     setup({ transactions: null });
-    expect(screen.getByText('Loading your yearly summary…')).toBeInTheDocument();
+    expect(screen.getByText('Loading yearly summary')).toBeInTheDocument();
   });
 
   it('shows an error state when a subscription fails', () => {
     setup({ transactions: 'error' });
-    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.getByText('We couldn’t load this')).toBeInTheDocument();
   });
 
   it('shows income, expenses, net savings and savings rate for the selected year', () => {
     setup();
-    expect(screen.getByText('Income')).toBeInTheDocument();
-    expect(screen.getByText('Expenses')).toBeInTheDocument();
+    expect(screen.getAllByText('Income').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Spending').length).toBeGreaterThan(0);
     expect(screen.getByText('Net savings')).toBeInTheDocument();
     expect(screen.getByText('Savings rate')).toBeInTheDocument();
     // net = 72000 - 9600 = 62400; rate = 62400/72000 = 86.7%
@@ -176,7 +176,7 @@ describe('YearlySummaryPage', () => {
 
   it('shows the month-by-month income vs. expenses chart for the year', () => {
     setup();
-    expect(screen.getByText('Income vs. expenses by month')).toBeInTheDocument();
+    expect(screen.getByText('Income and spending by month')).toBeInTheDocument();
   });
 
   it('shows the category breakdown for the selected year', () => {
@@ -186,7 +186,7 @@ describe('YearlySummaryPage', () => {
 
   it('shows an empty message when there are no expenses for the year', () => {
     setup({ transactions: [income, previousIncome, previousExpense] });
-    expect(screen.getAllByText(/No expenses recorded for/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/No spending recorded for/).length).toBeGreaterThan(0);
   });
 
   it('shows budget performance for budgets covering the selected year', () => {
@@ -205,7 +205,7 @@ describe('YearlySummaryPage', () => {
 
   it('navigates to Budgets from the budget performance card', () => {
     setup();
-    fireEvent.click(screen.getByRole('button', { name: 'View all' }));
+    fireEvent.click(screen.getByRole('button', { name: 'View budgets' }));
     expect(navigateMock).toHaveBeenCalledWith('/budgets');
   });
 
@@ -216,16 +216,17 @@ describe('YearlySummaryPage', () => {
 
   it('shows a transaction count breakdown by type', () => {
     setup();
-    expect(screen.getByText('2 total')).toBeInTheDocument();
-    expect(screen.getByText('Income: 1')).toBeInTheDocument();
-    expect(screen.getByText('Expense: 1')).toBeInTheDocument();
+    const counts = screen.getByText('Total').closest('dl')!;
+    expect(counts).toHaveTextContent('Total2');
+    expect(counts).toHaveTextContent('Income1');
+    expect(counts).toHaveTextContent('Expense1');
   });
 
   it('navigates to the previous year and disables "Next year" at the current year', () => {
     setup();
-    const nextButton = screen.getByLabelText('Next year');
+    const nextButton = screen.getByLabelText('Show next year');
     expect(nextButton).toBeDisabled();
-    fireEvent.click(screen.getByLabelText('Previous year'));
+    fireEvent.click(screen.getByLabelText('Show previous year'));
     expect(nextButton).not.toBeDisabled();
   });
 
@@ -234,7 +235,7 @@ describe('YearlySummaryPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Export PDF' }));
     expect(downloadSummaryPdfMock).toHaveBeenCalledTimes(1);
     const [input, filename] = downloadSummaryPdfMock.mock.calls[0];
-    expect(input).toMatchObject({ title: 'Yearly Summary', income: 72000, expense: 9600 });
+    expect(input).toMatchObject({ title: 'Yearly summary', income: 72000, expense: 9600 });
     expect(filename).toBe(`yearly-summary-${thisYear}.pdf`);
   });
 });

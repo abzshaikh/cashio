@@ -124,7 +124,7 @@ export function buildSummaryPdf(input: SummaryPdfInput): jsPDF {
     addLine('No expenses recorded for this period.');
   } else {
     addLine(
-      `${money(input.biggestExpense.amount)} — ${
+      `${money(input.biggestExpense.amount)}, ${
         input.biggestExpense.payee || 'No description'
       } (${input.biggestExpense.date}, ${input.biggestExpense.category})`,
     );

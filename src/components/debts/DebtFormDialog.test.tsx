@@ -7,7 +7,7 @@ import type { DebtFormValues } from '../../schemas/debtSchemas';
 describe('DebtFormDialog', () => {
   it('renders the create title', () => {
     render(<DebtFormDialog open mode="create" onClose={vi.fn()} onSubmit={vi.fn()} />);
-    expect(screen.getByRole('heading', { name: 'Add Debt' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Add debt' })).toBeInTheDocument();
   });
 
   it('renders the edit title and populates initial values', () => {
@@ -32,7 +32,7 @@ describe('DebtFormDialog', () => {
         onSubmit={vi.fn()}
       />,
     );
-    expect(screen.getByRole('heading', { name: 'Edit Debt' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Edit debt' })).toBeInTheDocument();
     expect(screen.getByDisplayValue('Acme Bank')).toBeInTheDocument();
     expect(screen.getByDisplayValue('50000')).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Target payoff date' })).toBeInTheDocument();
@@ -49,7 +49,7 @@ describe('DebtFormDialog', () => {
     const onSubmit = vi.fn();
     render(<DebtFormDialog open mode="create" onClose={vi.fn()} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText('Original amount'), { target: { value: '5000' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Debt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add debt' }));
     await waitFor(() => expect(screen.getByText('Enter a lender name')).toBeInTheDocument());
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -59,7 +59,7 @@ describe('DebtFormDialog', () => {
     render(<DebtFormDialog open mode="create" onClose={vi.fn()} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText('Lender'), { target: { value: 'Acme Bank' } });
     fireEvent.change(screen.getByLabelText('Original amount'), { target: { value: '0' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Debt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add debt' }));
     await waitFor(() =>
       expect(screen.getByText('Amount must be greater than zero')).toBeInTheDocument(),
     );
@@ -71,7 +71,7 @@ describe('DebtFormDialog', () => {
     render(<DebtFormDialog open mode="create" onClose={vi.fn()} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText('Lender'), { target: { value: 'Acme Bank' } });
     fireEvent.change(screen.getByLabelText('Original amount'), { target: { value: '50000' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Debt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add debt' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({ lender: 'Acme Bank', originalAmount: 50000, endDate: null }),
@@ -85,7 +85,7 @@ describe('DebtFormDialog', () => {
     fireEvent.change(screen.getByLabelText('Lender'), { target: { value: 'Acme Bank' } });
     fireEvent.change(screen.getByLabelText('Original amount'), { target: { value: '50000' } });
     fireEvent.click(screen.getByRole('switch', { name: /Set a target payoff date/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add Debt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add debt' }));
     await waitFor(() =>
       expect(
         screen.getByText('Select a target payoff date, or turn off "Set a target payoff date"'),
@@ -100,9 +100,9 @@ describe('DebtFormDialog', () => {
     fireEvent.change(screen.getByLabelText('Lender'), { target: { value: 'State Bank' } });
     fireEvent.change(screen.getByLabelText('Original amount'), { target: { value: '50000' } });
     fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Category' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Auto Loan' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Auto loan' }));
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
-    fireEvent.click(screen.getByRole('button', { name: 'Add Debt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add debt' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ category: 'auto_loan' })),
     );
@@ -113,7 +113,7 @@ describe('DebtFormDialog', () => {
     render(<DebtFormDialog open mode="create" onClose={vi.fn()} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText('Lender'), { target: { value: 'Acme Bank' } });
     fireEvent.change(screen.getByLabelText('Original amount'), { target: { value: '50000' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Debt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add debt' }));
     await waitFor(() => expect(screen.getByText('Network error')).toBeInTheDocument());
   });
 

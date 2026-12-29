@@ -127,7 +127,7 @@ describe('matchIncomeCategory', () => {
   });
 
   it('matches by display label', () => {
-    expect(matchIncomeCategory('Freelance Income')).toEqual({
+    expect(matchIncomeCategory('Freelance income')).toEqual({
       value: 'freelance_income',
       matched: true,
     });

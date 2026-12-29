@@ -123,12 +123,11 @@ describe('ReceiptsPage', () => {
 
   it('shows an error state when the subscription fails', () => {
     setup('error');
-    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.getByText('We couldn’t load this')).toBeInTheDocument();
   });
 
   it('shows total, amount, and linked stat cards', () => {
     setup([imageReceipt, linkedReceipt]);
-    expect(screen.getByText('Total receipts')).toBeInTheDocument();
     expect(screen.getByText('Total amount')).toBeInTheDocument();
     expect(screen.getByText('Linked to transactions')).toBeInTheDocument();
     expect(screen.getByText('1 / 2')).toBeInTheDocument();
@@ -142,13 +141,13 @@ describe('ReceiptsPage', () => {
   it('opens the create dialog and creates a receipt after uploading its file', async () => {
     createReceiptWithFileMock.mockResolvedValue('new-id');
     setup([]);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Add Receipt' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add receipt' })[0]);
     const dialog = screen.getByRole('dialog');
     const file = makeFile('new.jpg', 'image/jpeg');
     fireEvent.change(getFileInput(dialog), { target: { files: [file] } });
     fireEvent.change(within(dialog).getByLabelText('Merchant'), { target: { value: 'New Shop' } });
     fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: '200' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Receipt' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add receipt' }));
     await waitFor(() =>
       expect(createReceiptWithFileMock).toHaveBeenCalledWith(
         'user-1',
@@ -163,7 +162,7 @@ describe('ReceiptsPage', () => {
     updateReceiptMock.mockResolvedValue(undefined);
     setup([imageReceipt]);
     fireEvent.click(screen.getByLabelText('Actions for receipt from Corner Store'));
-    fireEvent.click(screen.getByText('Edit'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit receipt' }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByDisplayValue('Corner Store')).toBeInTheDocument();
     expect(within(dialog).getByText(/File: photo\.jpg/)).toBeInTheDocument();
@@ -184,7 +183,7 @@ describe('ReceiptsPage', () => {
     deleteReceiptMock.mockResolvedValue(undefined);
     setup([imageReceipt]);
     fireEvent.click(screen.getByLabelText('Actions for receipt from Corner Store'));
-    fireEvent.click(screen.getByText('Delete'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete receipt' }));
     await waitFor(() =>
       expect(deleteReceiptMock).toHaveBeenCalledWith('r1', 'receipts/user-1/1-photo.jpg'),
     );
@@ -195,7 +194,7 @@ describe('ReceiptsPage', () => {
     confirmMock.mockResolvedValue(false);
     setup([imageReceipt]);
     fireEvent.click(screen.getByLabelText('Actions for receipt from Corner Store'));
-    fireEvent.click(screen.getByText('Delete'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete receipt' }));
     await waitFor(() => expect(confirmMock).toHaveBeenCalled());
     expect(deleteReceiptMock).not.toHaveBeenCalled();
   });

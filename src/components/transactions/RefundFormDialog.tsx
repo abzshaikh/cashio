@@ -1,13 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useForm, useWatch, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import Dialog from '@mui/material/Dialog';
-import DialogTitle from '@mui/material/DialogTitle';
-import DialogContent from '@mui/material/DialogContent';
-import DialogActions from '@mui/material/DialogActions';
-import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import Alert from '@mui/material/Alert';
+import { SlideOver, SlideOverForm } from '../common/SlideOver';
+import { useFormDraft } from '../../hooks/useFormDraft';
 import { FormTextField } from '../common/form/FormTextField';
 import { FormSelect, type FormSelectOption } from '../common/form/FormSelect';
 import { FormDatePicker } from '../common/form/FormDatePicker';
@@ -21,6 +17,9 @@ import { getSubcategoryOptionsFor, toCategoryOptions } from '../../utils/expense
 import { toTagOptions } from '../../utils/tagLookup';
 import type { ExpenseCategoryRecord } from '../../types/category';
 import type { Tag } from '../../types/tag';
+import { getActionErrorMessage } from '../../utils/errorMessages';
+import { withStartingAccount } from '../../utils/startingAccount';
+import { rememberLastAccount } from '../../utils/localMemory';
 
 interface RefundFormDialogProps {
   open: boolean;
@@ -44,7 +43,7 @@ export function RefundFormDialog({
   onSubmit,
 }: RefundFormDialogProps) {
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
+    <SlideOver open={open} onClose={onClose}>
       {open && (
         <RefundFormFields
           mode={mode}
@@ -52,15 +51,14 @@ export function RefundFormDialog({
           accountOptions={accountOptions}
           categories={categories}
           tags={tags}
-          onClose={onClose}
           onSubmit={onSubmit}
         />
       )}
-    </Dialog>
+    </SlideOver>
   );
 }
 
-type RefundFormFieldsProps = Omit<RefundFormDialogProps, 'open'>;
+type RefundFormFieldsProps = Omit<RefundFormDialogProps, 'open' | 'onClose'>;
 
 function RefundFormFields({
   mode,
@@ -68,19 +66,14 @@ function RefundFormFields({
   accountOptions,
   categories,
   tags,
-  onClose,
   onSubmit,
 }: RefundFormFieldsProps) {
   const [formError, setFormError] = useState<string | null>(null);
   const categoryOptions = useMemo(() => toCategoryOptions(categories), [categories]);
   const tagOptions = useMemo(() => toTagOptions(tags), [tags]);
 
-  const {
-    control,
-    handleSubmit,
-    setValue,
-    formState: { isSubmitting },
-  } = useForm<RefundFormValues>({
+  const form = useForm<RefundFormValues>({
+    mode: 'onTouched',
     // See the matching comment in ExpenseFormDialog.tsx — zod v4's
     // z.coerce.number() has an `unknown` input type that doesn't quite fit
     // a plain Resolver<RefundFormValues>. The coercion still happens
@@ -88,11 +81,19 @@ function RefundFormFields({
     resolver: zodResolver(refundFormSchema) as Resolver<RefundFormValues>,
     // Same reasoning as ExpenseFormDialog.tsx: reuses the same live,
     // per-user category list, so default a new entry to the first one.
-    defaultValues: initialValues ?? {
-      ...defaultRefundFormValues,
-      category: categories[0]?.slug ?? '',
-    },
+    defaultValues: withStartingAccount(
+      initialValues ?? { ...defaultRefundFormValues, category: categories[0]?.slug ?? '' },
+      mode,
+      accountOptions,
+    ),
   });
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    formState: { isSubmitting },
+  } = form;
+  const draft = useFormDraft(form, mode === 'create' ? 'refund' : null);
 
   const selectedCategory = useWatch({ control, name: 'category' });
   const subcategoryOptions = useMemo(
@@ -104,70 +105,59 @@ function RefundFormFields({
     setFormError(null);
     try {
       await onSubmit(values);
+      draft.clear();
+      rememberLastAccount(values.accountId);
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : 'Something went wrong.');
+      setFormError(getActionErrorMessage(error));
     }
   };
 
   return (
-    <>
-      <DialogTitle>{mode === 'create' ? 'Add Refund' : 'Edit Refund'}</DialogTitle>
-      <DialogContent>
-        <Stack
-          component="form"
-          id="refund-form"
-          spacing={2.5}
-          sx={{ mt: 0.5 }}
-          onSubmit={handleSubmit(submit)}
-          noValidate
-        >
-          {formError && <Alert severity="error">{formError}</Alert>}
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-            <FormTextField
-              name="amount"
-              control={control}
-              label="Amount"
-              type="number"
-              autoFocus
-            />
-            <FormDatePicker name="date" control={control} label="Date" />
-          </Stack>
-          <FormSelect name="accountId" control={control} label="Account" options={accountOptions} />
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-            <FormSelect
-              name="category"
-              control={control}
-              label="Category"
-              options={categoryOptions}
-              onValueChange={() => setValue('subcategory', '')}
-            />
-            <FormSelect
-              name="subcategory"
-              control={control}
-              label="Subcategory (optional)"
-              options={subcategoryOptions}
-              disabled={subcategoryOptions.length === 0}
-            />
-          </Stack>
-          <FormTextField
-            name="merchant"
-            control={control}
-            label="Merchant (optional)"
-            placeholder="e.g. Restaurant XYZ"
-          />
-          <FormTextField name="description" control={control} label="Description (optional)" />
-          <FormTextField name="notes" control={control} label="Notes (optional)" multiline minRows={2} />
-          <FormTagsInput name="tags" control={control} label="Tags (optional)" options={tagOptions} />
-        </Stack>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onClose} color="inherit">
-          Cancel
-        </Button>
-        <Button type="submit" form="refund-form" variant="contained" loading={isSubmitting}>
-          {mode === 'create' ? 'Add Refund' : 'Save changes'}
-        </Button>
-      </DialogActions>
-    </>
+    <SlideOverForm
+      title={mode === 'create' ? 'Add refund' : 'Edit refund'}
+      formId="refund-form"
+      submitLabel={mode === 'create' ? 'Add refund' : 'Save changes'}
+      submitting={isSubmitting}
+      error={formError}
+      draft={draft}
+      onSubmit={handleSubmit(submit)}
+    >
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+        <FormTextField
+          name="amount"
+          control={control}
+          label="Amount"
+          type="number"
+          autoFocus
+        />
+        <FormDatePicker name="date" control={control} label="Date" />
+      </Stack>
+      <FormSelect name="accountId" control={control} label="Account" options={accountOptions} />
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+        <FormSelect
+          name="category"
+          control={control}
+          label="Category"
+          options={categoryOptions}
+          onValueChange={() => setValue('subcategory', '')}
+        />
+        <FormSelect
+          name="subcategory"
+          control={control}
+          label="Subcategory (optional)"
+          options={subcategoryOptions}
+          disabled={subcategoryOptions.length === 0}
+        />
+      </Stack>
+      <FormTextField
+        name="merchant"
+        control={control}
+        label="Merchant (optional)"
+        placeholder="e.g. Restaurant XYZ"
+      />
+      <FormTextField name="description" control={control} label="Description (optional)" />
+      <FormTextField name="notes" control={control} label="Notes (optional)" multiline minRows={2} />
+      <FormTagsInput name="tags" control={control} label="Tags (optional)" options={tagOptions} />
+    </SlideOverForm>
   );
 }

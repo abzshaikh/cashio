@@ -71,25 +71,26 @@ beforeEach(() => {
 describe('TagsSection', () => {
   it('shows a loading state while tags are still subscribing', () => {
     setup({ tags: null });
-    expect(screen.getByText('Loading tags…')).toBeInTheDocument();
+    expect(screen.queryByText('No tags yet')).not.toBeInTheDocument();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
   it('shows an empty state with a call to action when there are no tags yet', () => {
     setup({ tags: [] });
     expect(screen.getByText('No tags yet')).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Add Tag' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add tag' })[0]);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   it('shows an error state and retries on demand', () => {
     const reload = vi.fn();
     setup({ tags: [], error: new Error('Failed to load'), reload });
-    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.getByText('We couldn’t load this')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(reload).toHaveBeenCalled();
   });
 
-  it('renders each tag as a colored chip', () => {
+  it('renders each tag with its color', () => {
     setup();
     expect(screen.getByText('Vacation')).toBeInTheDocument();
     expect(screen.getByText('Business')).toBeInTheDocument();
@@ -98,12 +99,12 @@ describe('TagsSection', () => {
   it('creates a custom tag', async () => {
     createTagMock.mockResolvedValue('new-id');
     setup();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Add Tag' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add tag' })[0]);
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Tag name'), {
       target: { value: 'Reimbursable' },
     });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Tag' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add tag' }));
     await waitFor(() =>
       expect(createTagMock).toHaveBeenCalledWith('user-1', ['vacation', 'business'], {
         name: 'Reimbursable',
@@ -113,7 +114,7 @@ describe('TagsSection', () => {
     expect(notifySuccess).toHaveBeenCalledWith('Tag added');
   });
 
-  it('renames and recolors a tag by clicking its chip', async () => {
+  it('renames and recolors a tag by selecting its name', async () => {
     updateTagMock.mockResolvedValue(undefined);
     setup();
     fireEvent.click(screen.getByText('Business'));
@@ -132,11 +133,7 @@ describe('TagsSection', () => {
     confirmMock.mockResolvedValue(true);
     deleteTagMock.mockResolvedValue(undefined);
     setup();
-    const chip = screen.getByText('Vacation').closest('.MuiChip-root');
-    if (!chip) throw new Error('Tag chip not found');
-    const deleteIcon = chip.querySelector('.MuiChip-deleteIcon');
-    if (!deleteIcon) throw new Error('Chip delete icon not found');
-    fireEvent.click(deleteIcon);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete tag Vacation' }));
     await waitFor(() => expect(deleteTagMock).toHaveBeenCalledWith('tag-1'));
     expect(notifySuccess).toHaveBeenCalledWith('Tag deleted');
   });
@@ -144,11 +141,7 @@ describe('TagsSection', () => {
   it('does not delete a tag when the confirmation is declined', async () => {
     confirmMock.mockResolvedValue(false);
     setup();
-    const chip = screen.getByText('Vacation').closest('.MuiChip-root');
-    if (!chip) throw new Error('Tag chip not found');
-    const deleteIcon = chip.querySelector('.MuiChip-deleteIcon');
-    if (!deleteIcon) throw new Error('Chip delete icon not found');
-    fireEvent.click(deleteIcon);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete tag Vacation' }));
     await waitFor(() => expect(confirmMock).toHaveBeenCalled());
     expect(deleteTagMock).not.toHaveBeenCalled();
   });

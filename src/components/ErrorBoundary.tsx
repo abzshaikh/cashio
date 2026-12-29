@@ -1,8 +1,8 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import Box from '@mui/material/Box';
+import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
-import ReportProblemOutlinedIcon from '@mui/icons-material/ReportProblemOutlined';
 
 interface Props {
   children: ReactNode;
@@ -29,30 +29,37 @@ export class ErrorBoundary extends Component<Props, State> {
     window.location.assign('/');
   };
 
+  handleCopy = () => {
+    const details = {
+      message: this.state.error?.message,
+      route: window.location.pathname,
+      time: new Date().toISOString(),
+    };
+    // Nothing useful to do if the clipboard is blocked.
+    navigator.clipboard?.writeText(JSON.stringify(details, null, 2)).catch(() => undefined);
+  };
+
   render() {
     if (this.state.error) {
       return (
         <Box
-          sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 2,
-            textAlign: 'center',
-            minHeight: '100vh',
-            p: 3,
-          }}
+          role="alert"
+          sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', p: 3 }}
         >
-          <ReportProblemOutlinedIcon color="error" sx={{ fontSize: 48 }} />
-          <Typography variant="h5">Something went wrong</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 420 }}>
-            An unexpected error occurred. You can try returning to the
-            dashboard; if the problem persists, please refresh the page.
-          </Typography>
-          <Button variant="contained" onClick={this.handleReset}>
-            Back to Dashboard
-          </Button>
+          <Box sx={{ maxWidth: 440 }}>
+            <Typography variant="h1">Something went wrong</Typography>
+            <Typography color="textSecondary" sx={{ mt: 1, mb: 3 }}>
+              We couldn’t show this page. Anything you’d already saved is safe.
+            </Typography>
+            <Stack direction="row" spacing={1}>
+              <Button variant="outlined" onClick={this.handleCopy}>
+                Copy error details
+              </Button>
+              <Button variant="contained" onClick={this.handleReset}>
+                Reload Coinlo
+              </Button>
+            </Stack>
+          </Box>
         </Box>
       );
     }

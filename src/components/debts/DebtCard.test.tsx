@@ -79,7 +79,7 @@ describe('DebtCard', () => {
     const onEdit = vi.fn();
     renderCard({ onEdit });
     fireEvent.click(screen.getByLabelText('Actions for Acme Bank'));
-    fireEvent.click(screen.getByText('Edit'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit debt' }));
     expect(onEdit).toHaveBeenCalledWith(debt);
   });
 
@@ -87,7 +87,7 @@ describe('DebtCard', () => {
     const onDelete = vi.fn();
     renderCard({ onDelete });
     fireEvent.click(screen.getByLabelText('Actions for Acme Bank'));
-    fireEvent.click(screen.getByText('Delete'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete debt' }));
     expect(onDelete).toHaveBeenCalledWith(debt);
   });
 
@@ -107,7 +107,7 @@ describe('DebtCard', () => {
     fireEvent.click(screen.getByRole('button', { name: /Show 1 payment/ }));
     expect(screen.getByText(/Extra principal/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByLabelText(/Delete payment of 250/));
+    fireEvent.click(screen.getByLabelText(/Delete payment of .*2\.5/));
     expect(onDeletePayment).toHaveBeenCalledWith(payment);
 
     fireEvent.click(screen.getByRole('button', { name: /Hide 1 payment/ }));

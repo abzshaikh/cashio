@@ -3,7 +3,7 @@ import { savingsGoalFormSchema } from './savingsGoalSchemas';
 
 describe('savingsGoalFormSchema', () => {
   const base = {
-    name: 'Emergency Fund',
+    name: 'Emergency fund',
     category: 'emergency_fund' as const,
     targetAmount: 100000,
     hasTargetDate: false,

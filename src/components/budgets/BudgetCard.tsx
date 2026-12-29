@@ -1,27 +1,19 @@
-import { useState, type MouseEvent } from 'react';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
-import Stack from '@mui/material/Stack';
-import Box from '@mui/material/Box';
-import Typography from '@mui/material/Typography';
-import Chip from '@mui/material/Chip';
-import LinearProgress from '@mui/material/LinearProgress';
-import IconButton from '@mui/material/IconButton';
-import Menu from '@mui/material/Menu';
-import MenuItem from '@mui/material/MenuItem';
-import ListItemIcon from '@mui/material/ListItemIcon';
-import ListItemText from '@mui/material/ListItemText';
-import MoreVertOutlinedIcon from '@mui/icons-material/MoreVertOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
+import { Meter } from '../common/Meter';
+import { RecordHead } from '../common/RecordHead';
+import { RowMenu, type RowMenuItem } from '../common/RowMenu';
+import { StatusLabel } from '../common/StatusLabel';
+import { BUDGET_STATUS_LABELS } from '../../config/budgetStatusLabels';
 import { CurrencyText } from '../common/CurrencyText';
 import { budgetPeriodMeta } from '../../config/budgetPeriods';
 import {
   getBudgetProgress,
   getCategoryActualSpent,
   getBudgetPeriodTransactions,
-  type BudgetStatus,
 } from '../../utils/budgetCalculations';
 import { getCategoryLabel } from '../../utils/expenseCategoryLookup';
 import { formatDate } from '../../utils/formatDate';
@@ -42,13 +34,7 @@ interface BudgetCardProps {
   onSaveAsTemplate?: (budget: Budget) => void;
 }
 
-const STATUS_LABELS: Record<BudgetStatus, string> = {
-  safe: 'On track',
-  warning: 'Warning',
-  nearLimit: 'Near limit',
-  over: 'Over budget',
-};
-
+/** One budget as a list row: how much is left, then where it went. */
 export function BudgetCard({
   budget,
   categories,
@@ -58,135 +44,82 @@ export function BudgetCard({
   onDelete,
   onSaveAsTemplate,
 }: BudgetCardProps) {
-  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
-  const openMenu = (event: MouseEvent<HTMLElement>) => setMenuAnchor(event.currentTarget);
-  const closeMenu = () => setMenuAnchor(null);
-
   const { total, actual, percentSpent, status } = getBudgetProgress(budget, transactions);
   const periodTransactions = getBudgetPeriodTransactions(budget, transactions);
+  const remaining = total - actual;
+
+  const menuItems: RowMenuItem[] = [
+    { label: 'Edit budget', icon: EditOutlinedIcon, onSelect: () => onEdit(budget) },
+    ...(onSaveAsTemplate
+      ? [{ label: 'Save as template', icon: ContentCopyOutlinedIcon, onSelect: () => onSaveAsTemplate(budget) }]
+      : []),
+    {
+      label: 'Delete budget',
+      icon: DeleteOutlineOutlinedIcon,
+      onSelect: () => onDelete(budget),
+      destructive: true,
+    },
+  ];
 
   return (
-    <Card variant="outlined" sx={{ height: '100%' }}>
-      <CardContent>
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography variant="subtitle1" noWrap sx={{ fontWeight: 600 }}>
-              {budget.name}
-            </Typography>
-            <Typography variant="body2" color="text.secondary" noWrap>
-              {formatDate(budget.startDate)} – {formatDate(budget.endDate)}
-            </Typography>
-          </Box>
-          <IconButton size="small" onClick={openMenu} aria-label={`Actions for ${budget.name}`}>
-            <MoreVertOutlinedIcon fontSize="small" />
-          </IconButton>
-          <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={closeMenu}>
-            <MenuItem
-              onClick={() => {
-                closeMenu();
-                onEdit(budget);
-              }}
-            >
-              <ListItemIcon>
-                <EditOutlinedIcon fontSize="small" />
-              </ListItemIcon>
-              <ListItemText>Edit</ListItemText>
-            </MenuItem>
-            {onSaveAsTemplate && (
-              <MenuItem
-                onClick={() => {
-                  closeMenu();
-                  onSaveAsTemplate(budget);
-                }}
-              >
-                <ListItemIcon>
-                  <ContentCopyOutlinedIcon fontSize="small" />
-                </ListItemIcon>
-                <ListItemText>Save as template</ListItemText>
-              </MenuItem>
-            )}
-            <MenuItem
-              onClick={() => {
-                closeMenu();
-                onDelete(budget);
-              }}
-            >
-              <ListItemIcon>
-                <DeleteOutlineOutlinedIcon fontSize="small" />
-              </ListItemIcon>
-              <ListItemText>Delete</ListItemText>
-            </MenuItem>
-          </Menu>
-        </Stack>
+    <Box sx={{ px: { xs: 2, sm: 3 }, py: 2 }}>
+      <RecordHead
+        name={budget.name}
+        onOpen={() => onEdit(budget)}
+        detail={
+          <>
+            {budgetPeriodMeta[budget.period].label} · {budget.scope === 'overall' ? 'Overall' : 'By category'} ·{' '}
+            <Box component="span" sx={{ whiteSpace: 'nowrap' }}>
+              {formatDate(budget.startDate, 'd MMM')} – {formatDate(budget.endDate)}
+            </Box>
+          </>
+        }
+        value={
+          <>
+            <CurrencyText amount={Math.abs(remaining)} currency={currency} /> {remaining < 0 ? 'over' : 'left'}
+          </>
+        }
+        valueDetail={
+          <>
+            <CurrencyText amount={actual} currency={currency} /> of <CurrencyText amount={total} currency={currency} />
+          </>
+        }
+        menu={<RowMenu label={`Actions for ${budget.name}`} items={menuItems} />}
+      />
 
-        <Stack direction="row" spacing={1} sx={{ mt: 1.5, flexWrap: 'wrap' }}>
-          <Chip label={budgetPeriodMeta[budget.period].label} size="small" variant="outlined" />
-          <Chip
-            label={budget.scope === 'overall' ? 'Overall' : 'By category'}
-            size="small"
-            variant="outlined"
-          />
-          <Chip
-            label={STATUS_LABELS[status]}
-            size="small"
-            sx={{
-              bgcolor: (theme) => theme.palette.status[status],
-              color: (theme) => theme.palette.getContrastText(theme.palette.status[status]),
-            }}
-          />
-        </Stack>
-
-        <Stack direction="row" sx={{ alignItems: 'baseline', justifyContent: 'space-between', mt: 2 }}>
-          <Typography variant="h5" component="p" sx={{ fontWeight: 700 }}>
-            <CurrencyText amount={actual} currency={currency} component="span" /> / {' '}
-            <CurrencyText amount={total} currency={currency} component="span" />
+      <Box sx={{ mt: 1.5, pr: { xs: 0, sm: 7 } }}>
+        <Meter value={percentSpent} color={`status.${status}`} label={`${budget.name} spent`} />
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 3, rowGap: 0.5, mt: 1 }}>
+          <StatusLabel color={`status.${status}`}>{BUDGET_STATUS_LABELS[status]}</StatusLabel>
+          <Typography variant="body2" color="textSecondary">
+            {formatPercent(percentSpent)} used
           </Typography>
-          <Typography variant="body2" color="text.secondary">
-            {formatPercent(percentSpent)}
+          <Typography variant="body2" color="textSecondary">
+            Warn at {budget.warningThreshold}% · Over at {budget.overThreshold}%
           </Typography>
-        </Stack>
-        <LinearProgress
-          variant="determinate"
-          value={Math.min(percentSpent, 1) * 100}
-          sx={{
-            mt: 1,
-            height: 8,
-            borderRadius: 4,
-            bgcolor: 'action.hover',
-            '& .MuiLinearProgress-bar': {
-              bgcolor: (theme) => theme.palette.status[status],
-              borderRadius: 4,
-            },
-          }}
-        />
-        <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
-          Warn at {budget.warningThreshold}% · Over at {budget.overThreshold}%
-        </Typography>
+        </Box>
 
         {budget.scope === 'category' && budget.items.length > 0 && (
-          <Stack spacing={0.5} sx={{ mt: 1.5 }}>
+          <Box component="ul" sx={{ listStyle: 'none', m: 0, mt: 1.5, p: 0, maxWidth: 480 }}>
             {budget.items.map((item) => {
               const itemActual = getCategoryActualSpent(periodTransactions, item.categoryId);
               return (
-                <Stack
+                <Box
+                  component="li"
                   key={item.categoryId}
-                  direction="row"
-                  sx={{ justifyContent: 'space-between' }}
+                  sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, py: 0.5 }}
                 >
-                  <Typography variant="body2" color="text.secondary">
-                    {getCategoryLabel(categories, item.categoryId)}
+                  <Typography variant="body2">{getCategoryLabel(categories, item.categoryId)}</Typography>
+                  <Typography variant="body2" color={itemActual > item.amount ? 'error' : 'textSecondary'}>
+                    <CurrencyText amount={itemActual} currency={currency} /> of{' '}
+                    <CurrencyText amount={item.amount} currency={currency} />
                   </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    <CurrencyText amount={itemActual} currency={currency} component="span" />
-                    {' / '}
-                    <CurrencyText amount={item.amount} currency={currency} component="span" />
-                  </Typography>
-                </Stack>
+                </Box>
               );
             })}
-          </Stack>
+          </Box>
         )}
-      </CardContent>
-    </Card>
+      </Box>
+    </Box>
   );
 }

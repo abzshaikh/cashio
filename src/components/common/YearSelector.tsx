@@ -1,8 +1,8 @@
-import IconButton from '@mui/material/IconButton';
-import Stack from '@mui/material/Stack';
+import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import ChevronLeftOutlinedIcon from '@mui/icons-material/ChevronLeftOutlined';
 import ChevronRightOutlinedIcon from '@mui/icons-material/ChevronRightOutlined';
+import { IconAction } from './IconAction';
 
 interface YearSelectorProps {
   /** Display label, e.g. "2026". */
@@ -21,16 +21,32 @@ interface YearSelectorProps {
  */
 export function YearSelector({ label, onPrevious, onNext, nextDisabled }: YearSelectorProps) {
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-      <IconButton size="small" aria-label="Previous year" onClick={onPrevious}>
+    <Box
+      role="group"
+      aria-label="Year"
+      sx={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        border: 1,
+        borderColor: 'divider',
+        borderRadius: 1,
+        bgcolor: 'background.paper',
+      }}
+    >
+      <IconAction label="Show previous year" onClick={onPrevious}>
         <ChevronLeftOutlinedIcon />
-      </IconButton>
-      <Typography variant="subtitle1" sx={{ minWidth: 100, textAlign: 'center', fontWeight: 600 }}>
+      </IconAction>
+      <Typography
+        variant="body2"
+        component="p"
+        aria-live="polite"
+        sx={{ minWidth: 64, textAlign: 'center', fontWeight: 500 }}
+      >
         {label}
       </Typography>
-      <IconButton size="small" aria-label="Next year" onClick={onNext} disabled={nextDisabled}>
+      <IconAction label="Show next year" onClick={onNext} disabled={nextDisabled}>
         <ChevronRightOutlinedIcon />
-      </IconButton>
-    </Stack>
+      </IconAction>
+    </Box>
   );
 }

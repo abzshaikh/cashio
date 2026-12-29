@@ -69,7 +69,7 @@ describe('RefundFormDialog', () => {
         onSubmit={vi.fn()}
       />,
     );
-    expect(screen.getByRole('heading', { name: 'Add Refund' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Add refund' })).toBeInTheDocument();
   });
 
   it('renders the edit title and populates initial values', () => {
@@ -96,7 +96,7 @@ describe('RefundFormDialog', () => {
         onSubmit={vi.fn()}
       />,
     );
-    expect(screen.getByRole('heading', { name: 'Edit Refund' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Edit refund' })).toBeInTheDocument();
     expect(screen.getByDisplayValue('150')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Restaurant XYZ')).toBeInTheDocument();
   });
@@ -122,7 +122,7 @@ describe('RefundFormDialog', () => {
       <RefundFormDialog
         open
         mode="create"
-        accountOptions={accountOptions}
+        accountOptions={[]}
         categories={categories}
         tags={tags}
         onClose={vi.fn()}
@@ -130,7 +130,7 @@ describe('RefundFormDialog', () => {
       />,
     );
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '100' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Refund' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add refund' }));
     await waitFor(() => expect(screen.getByText('Select an account')).toBeInTheDocument());
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -154,7 +154,7 @@ describe('RefundFormDialog', () => {
     });
     fireEvent.mouseDown(screen.getByLabelText('Account'));
     fireEvent.click(screen.getByRole('option', { name: 'HDFC Bank' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add Refund' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add refund' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -184,7 +184,7 @@ describe('RefundFormDialog', () => {
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '100' } });
     fireEvent.mouseDown(screen.getByLabelText('Account'));
     fireEvent.click(screen.getByRole('option', { name: 'Cash' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add Refund' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add refund' }));
     await waitFor(() => expect(screen.getByText('Network error')).toBeInTheDocument());
   });
 
@@ -211,7 +211,7 @@ describe('RefundFormDialog', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Vacation' }));
     expect(screen.getByText('Vacation')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add Refund' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add refund' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ tags: ['vacation'] })),
     );

@@ -4,6 +4,9 @@ import Button from '@mui/material/Button';
 import Grid from '@mui/material/Grid';
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
 import PieChartOutlineOutlinedIcon from '@mui/icons-material/PieChartOutlineOutlined';
+import Paper from '@mui/material/Paper';
+import { RecordList } from '../../components/common/RecordList';
+import { getCategoryLabel } from '../../utils/expenseCategoryLookup';
 import { PageHeader } from '../../components/common/PageHeader';
 import { LoadingState } from '../../components/common/LoadingState';
 import { ErrorState } from '../../components/common/ErrorState';
@@ -46,6 +49,7 @@ import type { BudgetFormValues } from '../../schemas/budgetSchemas';
 import type { SaveAsTemplateFormValues } from '../../schemas/budgetTemplateSchemas';
 import type { Budget } from '../../types/budget';
 import type { BudgetTemplate } from '../../types/budgetTemplate';
+import { getActionErrorMessage } from '../../utils/errorMessages';
 
 export function BudgetsPage() {
   const { user, profile } = useAuth();
@@ -62,6 +66,9 @@ export function BudgetsPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingBudget, setEditingBudget] = useState<Budget | null>(null);
   const [prefilledFormValues, setPrefilledFormValues] = useState<BudgetFormValues | null>(null);
+  // True while the form holds a template or suggestion rather than a fresh
+  // start, so an unfinished budget from earlier isn't restored over it.
+  const [isPrefilled, setIsPrefilled] = useState(false);
   const [templateSourceBudget, setTemplateSourceBudget] = useState<Budget | null>(null);
 
   useEffect(() => {
@@ -80,6 +87,7 @@ export function BudgetsPage() {
 
   const openCreateDialog = () => {
     setEditingBudget(null);
+    setIsPrefilled(false);
     // Phase 36: a brand-new budget starts from the user's saved defaults
     // (period, warning/over thresholds) rather than the hard-coded
     // `defaultBudgetFormValues` — "Use template"/"Create from suggestion"
@@ -120,6 +128,7 @@ export function BudgetsPage() {
   // like a fresh "Add Budget" except the fields already have values.
   const handleUseTemplate = (template: BudgetTemplate) => {
     setEditingBudget(null);
+    setIsPrefilled(true);
     setPrefilledFormValues(
       budgetTemplateToFormValues(template, startOfCurrentMonth(), endOfCurrentMonth()),
     );
@@ -132,6 +141,7 @@ export function BudgetsPage() {
   // already relies on.
   const handleUseOverallSuggestion = (amount: number) => {
     setEditingBudget(null);
+    setIsPrefilled(true);
     setPrefilledFormValues(
       suggestedOverallBudgetToFormValues(amount, startOfCurrentMonth(), endOfCurrentMonth()),
     );
@@ -140,6 +150,7 @@ export function BudgetsPage() {
 
   const handleUseCategorySuggestions = (suggestions: CategoryBudgetSuggestion[]) => {
     setEditingBudget(null);
+    setIsPrefilled(true);
     setPrefilledFormValues(
       suggestedCategoryBudgetsToFormValues(suggestions, startOfCurrentMonth(), endOfCurrentMonth()),
     );
@@ -148,9 +159,9 @@ export function BudgetsPage() {
 
   const handleDeleteTemplate = async (template: BudgetTemplate) => {
     const confirmed = await confirm({
-      title: 'Delete template?',
-      message: `This permanently deletes the "${template.name}" template. Budgets already created from it are not affected.`,
-      confirmLabel: 'Delete',
+      title: `Delete template “${template.name}”?`,
+      message: 'The template is removed for good. Budgets already made from it stay as they are.',
+      confirmLabel: 'Delete template',
       destructive: true,
     });
     if (!confirmed) return;
@@ -158,7 +169,7 @@ export function BudgetsPage() {
       await deleteBudgetTemplate(template.id);
       success('Template deleted');
     } catch (error) {
-      notifyError(error instanceof Error ? error.message : 'Failed to delete template.');
+      notifyError(getActionErrorMessage(error, 'We couldn’t delete template. Check your connection and try again.'));
     }
   };
 
@@ -171,9 +182,9 @@ export function BudgetsPage() {
 
   const handleDelete = async (budget: Budget) => {
     const confirmed = await confirm({
-      title: 'Delete budget?',
-      message: `This permanently deletes "${budget.name}". Transactions already recorded are not affected.`,
-      confirmLabel: 'Delete',
+      title: `Delete budget “${budget.name}”?`,
+      message: 'The limit is removed for good. Your transactions are not affected.',
+      confirmLabel: 'Delete budget',
       destructive: true,
     });
     if (!confirmed) return;
@@ -181,7 +192,7 @@ export function BudgetsPage() {
       await deleteBudget(budget.id);
       success('Budget deleted');
     } catch (error) {
-      notifyError(error instanceof Error ? error.message : 'Failed to delete budget.');
+      notifyError(getActionErrorMessage(error, 'We couldn’t delete budget. Check your connection and try again.'));
     }
   };
 
@@ -203,63 +214,74 @@ export function BudgetsPage() {
     <Box>
       <PageHeader
         title="Budgets"
-        subtitle="Set spending limits overall or by category."
+        subtitle="Spending limits, overall or by category, checked against what you’ve logged."
         actions={
           <Button variant="contained" startIcon={<AddOutlinedIcon />} onClick={openCreateDialog}>
-            Add Budget
+            Add budget
           </Button>
         }
       />
 
-      {loadError && (
-        <ErrorState description={loadError.message} onRetry={() => setReloadKey((k) => k + 1)} />
-      )}
+      {loadError && <ErrorState error={loadError} onRetry={() => setReloadKey((k) => k + 1)} />}
 
-      <BudgetTemplatesSection onUse={handleUseTemplate} onDelete={handleDeleteTemplate} />
-
-      <SmartSuggestionsSection
-        transactions={transactions ?? []}
-        categories={categories ?? []}
-        currency={profile?.currency}
-        onUseOverall={handleUseOverallSuggestion}
-        onUseCategories={handleUseCategorySuggestions}
-      />
-
-      {!loadError && budgets === null && <LoadingState message="Loading budgets…" />}
+      {!loadError && budgets === null && <LoadingState message="Loading budgets" />}
 
       {!loadError && budgets !== null && budgets.length === 0 && (
-        <EmptyState
-          icon={<PieChartOutlineOutlinedIcon fontSize="inherit" />}
-          title="No budgets yet"
-          description="Set an overall spending limit or a per-category budget to track how you're doing against your plan."
-          actionLabel="Add Budget"
-          onAction={openCreateDialog}
-        />
+        <Paper variant="outlined" sx={{ borderRadius: 1.5 }}>
+          <EmptyState
+            icon={<PieChartOutlineOutlinedIcon fontSize="inherit" />}
+            title="No budgets yet"
+            description="Set a limit for the month or for one category, and see how much is left as you spend."
+            actionLabel="Add budget"
+            onAction={openCreateDialog}
+          />
+        </Paper>
       )}
 
       {!loadError && budgets !== null && budgets.length > 0 && (
-        <Grid container spacing={2}>
-          {budgets.map((budget) => (
-            <Grid key={budget.id} size={{ xs: 12, sm: 6, md: 4 }}>
-              <BudgetCard
-                budget={budget}
-                categories={categories ?? []}
-                transactions={transactions ?? []}
-                currency={profile?.currency}
-                onEdit={openEditDialog}
-                onDelete={handleDelete}
-                onSaveAsTemplate={setTemplateSourceBudget}
-              />
-            </Grid>
-          ))}
-        </Grid>
+        <RecordList
+          items={budgets}
+          getKey={(budget) => budget.id}
+          getSearchText={(budget) =>
+            [budget.name, ...budget.items.map((item) => getCategoryLabel(categories ?? [], item.categoryId))].join(' ')
+          }
+          searchLabel="Search budgets"
+          noun="budgets"
+          renderItem={(budget) => (
+            <BudgetCard
+              budget={budget}
+              categories={categories ?? []}
+              transactions={transactions ?? []}
+              currency={profile?.currency}
+              onEdit={openEditDialog}
+              onDelete={handleDelete}
+              onSaveAsTemplate={setTemplateSourceBudget}
+            />
+          )}
+        />
       )}
+
+      <Grid container spacing={3} sx={{ mt: 4 }}>
+        <Grid size={{ xs: 12, md: 6 }}>
+          <SmartSuggestionsSection
+            transactions={transactions ?? []}
+            categories={categories ?? []}
+            currency={profile?.currency}
+            onUseOverall={handleUseOverallSuggestion}
+            onUseCategories={handleUseCategorySuggestions}
+          />
+        </Grid>
+        <Grid size={{ xs: 12, md: 6 }}>
+          <BudgetTemplatesSection onUse={handleUseTemplate} onDelete={handleDeleteTemplate} />
+        </Grid>
+      </Grid>
 
       <BudgetFormDialog
         open={dialogOpen}
         mode={editingBudget ? 'edit' : 'create'}
         initialValues={initialFormValues}
         categories={categories ?? []}
+        keepDraft={!isPrefilled}
         onClose={closeDialog}
         onSubmit={handleSubmit}
       />

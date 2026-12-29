@@ -4,13 +4,28 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>Coinlo — Personal Budget & Expense Tracker</title>
+    <title>Coinlo: Personal Budget & Expense Tracker</title>
     <meta
       name="description"
       content="Coinlo is a personal budget and expense tracker: log transactions, set budgets, track savings goals and debts, and see your net worth — all in one place."
     />
-    <meta name="theme-color" content="#1e5f8c" />
+    <meta name="theme-color" content="#0b5d44" />
     <link rel="canonical" href="https://coinlo.netlify.app/" />
+
+    <link
+      rel="preload"
+      href="/fonts/host-grotesk-latin-400-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/host-grotesk-latin-600-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
 
     <!-- Favicons -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -18,10 +33,22 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
 
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Coinlo",
+        "url": "https://coinlo.netlify.app/",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Any, in a web browser",
+        "description": "A personal budget and expense tracker: log transactions, set budgets, track savings goals and debts, and see your net worth."
+      }
+    </script>
+
     <!-- Open Graph / social preview -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Coinlo" />
-    <meta property="og:title" content="Coinlo — Personal Budget & Expense Tracker" />
+    <meta property="og:title" content="Coinlo: Personal Budget & Expense Tracker" />
     <meta
       property="og:description"
       content="Track spending, budgets, savings goals, debts, and net worth in one place."
@@ -33,7 +60,7 @@
 
     <!-- Twitter card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Coinlo — Personal Budget & Expense Tracker" />
+    <meta name="twitter:title" content="Coinlo: Personal Budget & Expense Tracker" />
     <meta
       name="twitter:description"
       content="Track spending, budgets, savings goals, debts, and net worth in one place."
@@ -42,6 +69,13 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <h1>Coinlo</h1>
+      <p>
+        Coinlo is a personal budget and expense tracker for logging transactions, setting budgets,
+        tracking savings goals and debts, and seeing your net worth. It needs JavaScript to run.
+      </p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

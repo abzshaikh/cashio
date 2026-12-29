@@ -1,32 +1,25 @@
-import Box from '@mui/material/Box';
-import Typography from '@mui/material/Typography';
-import Button from '@mui/material/Button';
 import { Link as RouterLink } from 'react-router-dom';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Typography from '@mui/material/Typography';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 export function NotFoundPage() {
+  usePageTitle('Page not found');
   return (
     <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 2,
-        textAlign: 'center',
-        minHeight: '100vh',
-        p: 3,
-      }}
+      component="main"
+      sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', p: 3 }}
     >
-      <Typography variant="h2" color="primary" sx={{ fontWeight: 700 }}>
-        404
-      </Typography>
-      <Typography variant="h6">Page not found</Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 360 }}>
-        The page you’re looking for doesn’t exist or may have moved.
-      </Typography>
-      <Button component={RouterLink} to="/" variant="contained">
-        Back to Dashboard
-      </Button>
+      <Box sx={{ maxWidth: 440 }}>
+        <Typography variant="h1">There’s no page here</Typography>
+        <Typography color="textSecondary" sx={{ mt: 1, mb: 3 }}>
+          The link may be old or mistyped. Your records are where you left them.
+        </Typography>
+        <Button component={RouterLink} to="/" variant="contained">
+          Go to Coinlo
+        </Button>
+      </Box>
     </Box>
   );
 }

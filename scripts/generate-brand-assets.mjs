@@ -10,34 +10,37 @@
 // which are project dependencies:
 //   npm install --no-save sharp
 //   pip install --break-system-packages pillow   # if not already present
+// The social image also needs Host Grotesk installed on the machine (free
+// from Google Fonts); without it the text falls back to another typeface.
 //
 // Usage: node scripts/generate-brand-assets.mjs
 
 import sharp from 'sharp';
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const PUBLIC_DIR = new URL('../public/', import.meta.url);
 
+const inPublic = (name) => fileURLToPath(new URL(name, PUBLIC_DIR));
+
 async function renderPng(svgPath, size, outName) {
-  await sharp(new URL(svgPath, PUBLIC_DIR)).resize(size, size).png().toFile(new URL(outName, PUBLIC_DIR));
+  // Rendered large first so small sizes don't come out soft.
+  await sharp(inPublic(svgPath), { density: (72 * size) / 24 })
+    .resize(size, size)
+    .png()
+    .toFile(inPublic(outName));
 }
 
 const ogImageSvg = `
 <svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#1e5f8c" />
-      <stop offset="100%" stop-color="#123a56" />
-    </linearGradient>
-  </defs>
-  <rect width="1200" height="630" fill="url(#bg)" />
+  <rect width="1200" height="630" fill="#0b5d44" />
   <circle cx="220" cy="315" r="140" fill="#ffffff" fill-opacity="0.08" />
-  <circle cx="220" cy="315" r="132" fill="#20699c" stroke="#0e2c43" stroke-width="4" />
+  <circle cx="220" cy="315" r="132" fill="#11704f" stroke="#06382a" stroke-width="4" />
   <circle cx="220" cy="315" r="102" fill="none" stroke="#ffffff" stroke-opacity="0.2" stroke-width="4" />
   <path d="M 263.3,264.1 A 67.5,67.5 0 1 0 263.3,365.9" fill="none" stroke="#ffffff" stroke-width="31" stroke-linecap="round" />
-  <text x="420" y="345" font-family="Poppins" font-weight="700" font-size="118" fill="#ffffff">Coinlo</text>
-  <text x="424" y="402" font-family="Poppins" font-weight="500" font-size="34" fill="#cfe4f4">Personal Budget &amp; Expense Tracker</text>
+  <text x="420" y="345" font-family="Host Grotesk" font-weight="600" font-size="118" fill="#ffffff">Coinlo</text>
+  <text x="424" y="402" font-family="Host Grotesk" font-weight="500" font-size="34" fill="#cfe6dc">Personal budget and expense tracker</text>
 </svg>
 `;
 
@@ -49,9 +52,9 @@ async function main() {
   await renderPng('favicon.svg', 192, 'icon-192.png');
   await renderPng('favicon.svg', 512, 'icon-512.png');
 
-  const ogSvgPath = new URL('og-image-tmp.svg', PUBLIC_DIR);
+  const ogSvgPath = inPublic('og-image-tmp.svg');
   writeFileSync(ogSvgPath, ogImageSvg);
-  await sharp(ogSvgPath).png().toFile(new URL('og-image.png', PUBLIC_DIR));
+  await sharp(ogSvgPath).png().toFile(inPublic('og-image.png'));
 
   // Pillow writes a proper multi-resolution .ico from the three PNGs above
   // (browsers/OSes pick whichever size they need out of the one file) —
@@ -67,11 +70,11 @@ img32 = Image.open(pub + '/icon-32-tmp.png')
 img48 = Image.open(pub + '/icon-48-tmp.png')
 img48.save(pub + '/favicon.ico', format='ICO', sizes=[(16,16),(32,32),(48,48)], append_images=[img16, img32])
 `,
-    new URL('.', PUBLIC_DIR).pathname.replace(/\/$/, ''),
+    inPublic('.').replace(/[\\/]$/, ''),
   ]);
 
   for (const tmp of ['icon-16-tmp.png', 'icon-32-tmp.png', 'icon-48-tmp.png', 'og-image-tmp.svg']) {
-    execFileSync('rm', ['-f', new URL(tmp, PUBLIC_DIR).pathname]);
+    execFileSync('rm', ['-f', inPublic(tmp)]);
   }
 
   console.log('Brand assets written to public/.');

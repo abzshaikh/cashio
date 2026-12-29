@@ -14,9 +14,11 @@ import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
 
 export interface ConfirmOptions {
-  title?: string;
+  /** Names the exact thing: `Delete account “HDFC Salary”?` */
+  title: string;
   message: ReactNode;
-  confirmLabel?: string;
+  /** Repeats the verb: "Delete account". Never "OK" or "Yes". */
+  confirmLabel: string;
   cancelLabel?: string;
   /** Renders the confirm button in the "error" color for destructive actions. */
   destructive?: boolean;
@@ -46,6 +48,9 @@ export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
     <ConfirmDialogContext.Provider value={confirm}>
       {children}
       <Dialog
+        role="alertdialog"
+        aria-labelledby="confirm-title"
+        aria-describedby="confirm-message"
         open={options !== null}
         onClose={() => handleClose(false)}
         maxWidth="xs"
@@ -53,23 +58,22 @@ export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
       >
         {options && (
           <>
-            <DialogTitle>{options.title ?? 'Are you sure?'}</DialogTitle>
+            <DialogTitle id="confirm-title">{options.title}</DialogTitle>
             <DialogContent>
-              <DialogContentText component="div">
+              <DialogContentText id="confirm-message" component="div">
                 {options.message}
               </DialogContentText>
             </DialogContent>
             <DialogActions>
-              <Button onClick={() => handleClose(false)} color="inherit">
+              <Button onClick={() => handleClose(false)} variant="outlined" autoFocus>
                 {options.cancelLabel ?? 'Cancel'}
               </Button>
               <Button
                 onClick={() => handleClose(true)}
                 color={options.destructive ? 'error' : 'primary'}
                 variant="contained"
-                autoFocus
               >
-                {options.confirmLabel ?? 'Confirm'}
+                {options.confirmLabel}
               </Button>
             </DialogActions>
           </>

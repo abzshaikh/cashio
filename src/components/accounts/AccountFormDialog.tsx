@@ -1,13 +1,9 @@
 import { useState } from 'react';
 import { useForm, useWatch, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import Dialog from '@mui/material/Dialog';
-import DialogTitle from '@mui/material/DialogTitle';
-import DialogContent from '@mui/material/DialogContent';
-import DialogActions from '@mui/material/DialogActions';
-import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import Alert from '@mui/material/Alert';
+import { SlideOver, SlideOverForm } from '../common/SlideOver';
+import { useFormDraft } from '../../hooks/useFormDraft';
 import { FormTextField } from '../common/form/FormTextField';
 import { FormSelect } from '../common/form/FormSelect';
 import {
@@ -18,6 +14,7 @@ import {
 } from '../../schemas/accountSchemas';
 import { accountTypeOptions, accountStatusOptions } from '../../config/accountTypes';
 import { currencyOptions } from '../../config/currencies';
+import { getActionErrorMessage } from '../../utils/errorMessages';
 
 const currencySelectOptions = currencyOptions.map((c) => ({
   value: c.code,
@@ -47,36 +44,31 @@ export function AccountFormDialog({
   // useForm below picks up fresh defaultValues on its own, with no reset()
   // effect needed to keep it in sync.
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
+    <SlideOver open={open} onClose={onClose}>
       {open && (
         <AccountFormFields
           mode={mode}
           initialValues={initialValues}
           defaultCurrency={defaultCurrency}
-          onClose={onClose}
           onSubmit={onSubmit}
         />
       )}
-    </Dialog>
+    </SlideOver>
   );
 }
 
-type AccountFormFieldsProps = Omit<AccountFormDialogProps, 'open'>;
+type AccountFormFieldsProps = Omit<AccountFormDialogProps, 'open' | 'onClose'>;
 
 function AccountFormFields({
   mode,
   initialValues,
   defaultCurrency,
-  onClose,
   onSubmit,
 }: AccountFormFieldsProps) {
   const [formError, setFormError] = useState<string | null>(null);
 
-  const {
-    control,
-    handleSubmit,
-    formState: { isSubmitting },
-  } = useForm<AccountFormValues>({
+  const form = useForm<AccountFormValues>({
+    mode: 'onTouched',
     // zod v4's z.coerce.number() has an `unknown` input type but a `number`
     // output type, which makes zodResolver's inferred type not quite match
     // a plain `Resolver<AccountFormValues>` (the number-only, post-coercion
@@ -91,6 +83,12 @@ function AccountFormFields({
       currency: defaultCurrency ?? defaultAccountFormValues.currency,
     },
   });
+  const {
+    control,
+    handleSubmit,
+    formState: { isSubmitting },
+  } = form;
+  const draft = useFormDraft(form, mode === 'create' ? 'account' : null);
 
   const type = useWatch({ control, name: 'type' });
   const isCreditCard = type === 'credit_card';
@@ -109,84 +107,79 @@ function AccountFormFields({
         statementDay: isCreditCard ? values.statementDay : null,
         paymentDueDay: isCreditCard ? values.paymentDueDay : null,
       });
+      draft.clear();
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : 'Something went wrong.');
+      setFormError(getActionErrorMessage(error));
     }
   };
 
   return (
-    <>
-      <DialogTitle>{mode === 'create' ? 'Add Account' : 'Edit Account'}</DialogTitle>
-      <DialogContent>
-        <Stack component="form" id="account-form" spacing={2.5} sx={{ mt: 0.5 }} onSubmit={handleSubmit(submit)} noValidate>
-          {formError && <Alert severity="error">{formError}</Alert>}
-          <FormTextField name="name" control={control} label="Account name" autoFocus />
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-            <FormSelect name="type" control={control} label="Account type" options={accountTypeOptions} />
-            <FormSelect
-              name="status"
-              control={control}
-              label="Status"
-              options={accountStatusOptions}
-            />
-          </Stack>
-          <FormTextField name="institution" control={control} label="Institution (optional)" />
+    <SlideOverForm
+      title={mode === 'create' ? 'Add account' : 'Edit account'}
+      formId="account-form"
+      submitLabel={mode === 'create' ? 'Add account' : 'Save changes'}
+      submitting={isSubmitting}
+      error={formError}
+      draft={draft}
+      onSubmit={handleSubmit(submit)}
+    >
+      <FormTextField name="name" control={control} label="Account name" autoFocus />
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+        <FormSelect name="type" control={control} label="Account type" options={accountTypeOptions} />
+        <FormSelect
+          name="status"
+          control={control}
+          label="Status"
+          options={accountStatusOptions}
+        />
+      </Stack>
+      <FormTextField name="institution" control={control} label="Institution (optional)" />
+      <FormTextField
+        name="accountNumber"
+        control={control}
+        label="Account number / identifier (optional)"
+      />
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+        <FormTextField
+          name="openingBalance"
+          control={control}
+          label="Opening balance"
+          type="number"
+          disabled={mode === 'edit'}
+          helperText={mode === 'edit' ? 'Fixed once the account is created' : undefined}
+        />
+        <FormSelect
+          name="currency"
+          control={control}
+          label="Currency"
+          options={currencySelectOptions}
+        />
+      </Stack>
+      {isCreditCard && (
+        <>
           <FormTextField
-            name="accountNumber"
+            name="creditLimit"
             control={control}
-            label="Account number / identifier (optional)"
+            label="Credit limit"
+            type="number"
           />
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <FormTextField
-              name="openingBalance"
+              name="statementDay"
               control={control}
-              label="Opening balance"
+              label="Statement day (1–31)"
               type="number"
-              disabled={mode === 'edit'}
-              helperText={mode === 'edit' ? 'Fixed once the account is created' : undefined}
             />
-            <FormSelect
-              name="currency"
+            <FormTextField
+              name="paymentDueDay"
               control={control}
-              label="Currency"
-              options={currencySelectOptions}
+              label="Payment due day (1–31)"
+              type="number"
             />
           </Stack>
-          {isCreditCard && (
-            <>
-              <FormTextField
-                name="creditLimit"
-                control={control}
-                label="Credit limit"
-                type="number"
-              />
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                <FormTextField
-                  name="statementDay"
-                  control={control}
-                  label="Statement day (1–31)"
-                  type="number"
-                />
-                <FormTextField
-                  name="paymentDueDay"
-                  control={control}
-                  label="Payment due day (1–31)"
-                  type="number"
-                />
-              </Stack>
-            </>
-          )}
-          <FormTextField name="notes" control={control} label="Notes (optional)" multiline minRows={2} />
-        </Stack>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onClose} color="inherit">
-          Cancel
-        </Button>
-        <Button type="submit" form="account-form" variant="contained" loading={isSubmitting}>
-          {mode === 'create' ? 'Add Account' : 'Save changes'}
-        </Button>
-      </DialogActions>
-    </>
+        </>
+      )}
+      <FormTextField name="notes" control={control} label="Notes (optional)" multiline minRows={2} />
+    </SlideOverForm>
   );
 }

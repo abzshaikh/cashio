@@ -1,31 +1,40 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Chip from '@mui/material/Chip';
-import IconButton from '@mui/material/IconButton';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
-import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
 import ArrowDropDownOutlinedIcon from '@mui/icons-material/ArrowDropDownOutlined';
-import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
+import Paper from '@mui/material/Paper';
+import { IconAction } from '../../components/common/IconAction';
+import { NarrowRow } from '../../components/common/NarrowRow';
+import { RowMenu } from '../../components/common/RowMenu';
+import { TagLabel } from '../../components/common/TagLabel';
+import { TransactionAmount } from '../../components/transactions/TransactionAmount';
+import { formatCurrency } from '../../utils/formatCurrency';
+import {
+  getTransactionAccount,
+  getTransactionCategory,
+  getTransactionCurrency,
+  getTransactionName,
+} from '../../utils/transactionDisplay';
 import { PageHeader } from '../../components/common/PageHeader';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { DataTable, type DataTableColumn } from '../../components/common/DataTable';
-import { CurrencyText } from '../../components/common/CurrencyText';
-import { DateRangeFilter, type DateRangeFilterValue } from '../../components/common/DateRangeFilter';
+import type { DateRangeFilterValue } from '../../components/common/DateRangeFilter';
 import { IncomeFormDialog } from '../../components/transactions/IncomeFormDialog';
 import { ExpenseFormDialog } from '../../components/transactions/ExpenseFormDialog';
 import { RefundFormDialog } from '../../components/transactions/RefundFormDialog';
 import { AdjustmentFormDialog } from '../../components/transactions/AdjustmentFormDialog';
 import { TransferFormDialog } from '../../components/transactions/TransferFormDialog';
-import { TransactionFilters } from '../../components/transactions/TransactionFilters';
+import { ALL_TIME, TransactionFilters } from '../../components/transactions/TransactionFilters';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { useConfirm } from '../../context/ConfirmDialogContext';
@@ -47,11 +56,8 @@ import {
   updateRefundTransaction,
   updateTransferTransaction,
 } from '../../services/transactionService';
-import { incomeCategoryMeta } from '../../config/incomeCategories';
 import { TRANSACTION_TYPE_CHIP_META } from '../../config/transactionTypeMeta';
-import { getCategoryLabel, getSubcategoryLabel } from '../../utils/expenseCategoryLookup';
 import { getTagColor, getTagLabel } from '../../utils/tagLookup';
-import { getBalanceEffect } from '../../utils/transactionBalance';
 import { toMajorUnits } from '../../utils/money';
 import { formatDate, parseDateOnly, toDateOnlyString } from '../../utils/formatDate';
 import { downloadTextFile } from '../../utils/downloadFile';
@@ -70,13 +76,12 @@ import type { AdjustmentFormValues } from '../../schemas/adjustmentSchemas';
 import type { TransferFormValues } from '../../schemas/transferSchemas';
 import type { Account } from '../../types/account';
 import type { Transaction, TransactionType } from '../../types/transaction';
+import { getActionErrorMessage } from '../../utils/errorMessages';
 
 type ActiveDialog = TransactionType | null;
 
-const TYPE_CHIP_META = TRANSACTION_TYPE_CHIP_META;
-
 export function TransactionsPage() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const navigate = useNavigate();
   const { success, error: notifyError } = useNotification();
   const confirm = useConfirm();
@@ -95,11 +100,7 @@ export function TransactionsPage() {
 
   // Defaults to "All time" so this new filter never hides transactions a
   // user could already see before Phase 13 added it.
-  const [dateFilter, setDateFilter] = useState<DateRangeFilterValue>({
-    preset: 'allTime',
-    customStart: null,
-    customEnd: null,
-  });
+  const [dateFilter, setDateFilter] = useState<DateRangeFilterValue>(ALL_TIME);
 
   // Phase 20's search/filter bar, layered on top of the date range above —
   // same "defaults to showing everything" reasoning as `dateFilter`.
@@ -162,34 +163,12 @@ export function TransactionsPage() {
   const openAddMenu = (event: MouseEvent<HTMLElement>) => setAddMenuAnchor(event.currentTarget);
   const closeAddMenu = () => setAddMenuAnchor(null);
 
-  const openCreateIncome = () => {
-    closeAddMenu();
+  /** Closes the menu completely first, so it can't take focus back from the
+   * form that opens next (see RowMenu). */
+  const openCreate = (type: Transaction['type']) => {
+    flushSync(closeAddMenu);
     setEditingTransaction(null);
-    setActiveDialog('income');
-  };
-
-  const openCreateExpense = () => {
-    closeAddMenu();
-    setEditingTransaction(null);
-    setActiveDialog('expense');
-  };
-
-  const openCreateRefund = () => {
-    closeAddMenu();
-    setEditingTransaction(null);
-    setActiveDialog('refund');
-  };
-
-  const openCreateAdjustment = () => {
-    closeAddMenu();
-    setEditingTransaction(null);
-    setActiveDialog('adjustment');
-  };
-
-  const openCreateTransfer = () => {
-    closeAddMenu();
-    setEditingTransaction(null);
-    setActiveDialog('transfer');
+    setActiveDialog(type);
   };
 
   const openEditDialog = (transaction: Transaction) => {
@@ -260,18 +239,22 @@ export function TransactionsPage() {
   };
 
   const handleDelete = async (transaction: Transaction) => {
+    const typeLabel = TRANSACTION_TYPE_CHIP_META[transaction.type].label.toLowerCase();
     const message =
       transaction.type === 'transfer'
-        ? `This permanently deletes this transfer and reverses its effect on both ${
+        ? `It’s removed for good, and the balances of ${
             accountsById[transaction.fromAccountId]?.name ?? 'the source account'
-          } and ${accountsById[transaction.toAccountId]?.name ?? 'the destination account'}.`
-        : `This permanently deletes this ${transaction.type} entry and reverses its effect on ${
+          } and ${accountsById[transaction.toAccountId]?.name ?? 'the destination account'} go back to what they were.`
+        : `It’s removed for good, and the balance of ${
             accountsById[transaction.accountId]?.name ?? 'its account'
-          }'s balance.`;
+          } goes back to what it was.`;
     const confirmed = await confirm({
-      title: 'Delete transaction?',
+      title: `Delete ${typeLabel} “${getTransactionName(transaction, categories ?? [])}”, ${formatCurrency(
+        transaction.amount,
+        { currency: getTransactionCurrency(transaction, accountsById) },
+      )}?`,
       message,
-      confirmLabel: 'Delete',
+      confirmLabel: `Delete ${typeLabel}`,
       destructive: true,
     });
     if (!confirmed || !user) return;
@@ -279,7 +262,7 @@ export function TransactionsPage() {
       await deleteTransaction(transaction.id, user.uid);
       success('Transaction deleted');
     } catch (error) {
-      notifyError(error instanceof Error ? error.message : 'Failed to delete transaction.');
+      notifyError(getActionErrorMessage(error, 'We couldn’t delete transaction. Check your connection and try again.'));
     }
   };
 
@@ -352,7 +335,7 @@ export function TransactionsPage() {
         ? {
             ...defaultExpenseFormValues,
             accountId: liveDefaultAccountId ?? '',
-            category: liveDefaultCategoryId ?? '',
+            category: liveDefaultCategoryId ?? categories?.[0]?.slug ?? '',
           }
         : undefined;
 
@@ -398,6 +381,27 @@ export function TransactionsPage() {
         }
       : undefined;
 
+  const renderMenu = (row: Transaction) => (
+    <RowMenu
+      label={`Actions for ${getTransactionName(row, categories ?? [])} on ${formatDate(row.date)}`}
+      items={[
+        { label: 'Edit transaction', icon: EditOutlinedIcon, onSelect: () => openEditDialog(row) },
+        {
+          label: 'Delete transaction',
+          icon: DeleteOutlineOutlinedIcon,
+          onSelect: () => handleDelete(row),
+          destructive: true,
+        },
+      ]}
+    />
+  );
+
+  /** The category line, unless the category is already serving as the name. */
+  const getDetail = (row: Transaction): string | null => {
+    const category = getTransactionCategory(row, categories ?? []);
+    return category === getTransactionName(row, categories ?? []) ? null : category;
+  };
+
   const columns: DataTableColumn<Transaction>[] = [
     {
       id: 'date',
@@ -405,55 +409,36 @@ export function TransactionsPage() {
       accessor: (row) => row.date,
       render: (row) => formatDate(row.date),
       sortable: true,
+      noWrap: true,
+    },
+    {
+      id: 'details',
+      header: 'Details',
+      primary: true,
+      render: (row) => getTransactionName(row, categories ?? []),
+      secondary: getDetail,
     },
     {
       id: 'type',
       header: 'Type',
-      render: (row) => (
-        <Chip
-          label={TYPE_CHIP_META[row.type].label}
-          size="small"
-          color={TYPE_CHIP_META[row.type].color}
-          variant="outlined"
-        />
-      ),
-    },
-    {
-      id: 'category',
-      header: 'Category',
-      render: (row) => {
-        if (row.type === 'income') return incomeCategoryMeta[row.category]?.label ?? row.category;
-        if (row.type === 'adjustment') return row.reason;
-        // A transfer has no category — it's just money moving between two
-        // of the user's own accounts (Rule 3/4).
-        if (row.type === 'transfer') return '—';
-        return `${getCategoryLabel(categories ?? [], row.category)}${
-          row.subcategory
-            ? ` → ${getSubcategoryLabel(categories ?? [], row.category, row.subcategory)}`
-            : ''
-        }`;
-      },
+      render: (row) => TRANSACTION_TYPE_CHIP_META[row.type].label,
     },
     {
       id: 'account',
       header: 'Account',
-      render: (row) => {
-        if (row.type === 'transfer') {
-          const fromName = accountsById[row.fromAccountId]?.name ?? '—';
-          const toName = accountsById[row.toAccountId]?.name ?? '—';
-          return `${fromName} → ${toName}`;
-        }
-        return accountsById[row.accountId]?.name ?? '—';
-      },
+      render: (row) => getTransactionAccount(row, accountsById),
     },
     {
-      id: 'payee',
-      header: 'Merchant / Source',
-      render: (row) => {
-        if (row.type === 'income') return row.source || '—';
-        if (row.type === 'adjustment') return '—';
-        return row.merchant || '—';
-      },
+      id: 'tags',
+      header: 'Tags',
+      render: (row) =>
+        row.tags.length === 0 ? null : (
+          <Stack spacing={0.5}>
+            {row.tags.map((slug) => (
+              <TagLabel key={slug} label={getTagLabel(tags ?? [], slug)} color={getTagColor(tags ?? [], slug)} />
+            ))}
+          </Stack>
+        ),
     },
     {
       id: 'amount',
@@ -461,177 +446,122 @@ export function TransactionsPage() {
       align: 'right',
       accessor: (row) => row.amount,
       sortable: true,
-      render: (row) => {
-        // A transfer isn't income or an expense (Rule 3/4) — it never has
-        // a signed balance effect for `getBalanceEffect` to compute, so
-        // just show the plain moved amount with no +/- sign or color.
-        if (row.type === 'transfer') {
-          return (
-            <CurrencyText
-              amount={row.amount}
-              currency={accountsById[row.fromAccountId]?.currency}
-              signDisplay="never"
-              sx={{ fontWeight: 600 }}
-            />
-          );
-        }
-        return (
-          <CurrencyText
-            amount={getBalanceEffect(
-              row.type,
-              row.amount,
-              row.type === 'adjustment' ? row.direction : undefined,
-            )}
-            currency={accountsById[row.accountId]?.currency}
-            signDisplay="exceptZero"
-            colorBySign
-            sx={{ fontWeight: 600 }}
-          />
-        );
-      },
-    },
-    {
-      id: 'tags',
-      header: 'Tags',
-      render: (row) =>
-        row.tags.length === 0 ? (
-          '—'
-        ) : (
-          <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'wrap', gap: 0.5 }}>
-            {row.tags.map((slug) => (
-              <Chip
-                key={slug}
-                label={getTagLabel(tags ?? [], slug)}
-                size="small"
-                color={getTagColor(tags ?? [], slug)}
-              />
-            ))}
-          </Stack>
-        ),
-    },
-    {
-      id: 'actions',
-      header: '',
-      align: 'right',
       render: (row) => (
-        <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end' }}>
-          <IconButton
-            size="small"
-            aria-label={`Edit transaction on ${formatDate(row.date)}`}
-            onClick={() => openEditDialog(row)}
-          >
-            <EditOutlinedIcon fontSize="small" />
-          </IconButton>
-          <IconButton
-            size="small"
-            aria-label={`Delete transaction on ${formatDate(row.date)}`}
-            onClick={() => handleDelete(row)}
-          >
-            <DeleteOutlineOutlinedIcon fontSize="small" />
-          </IconButton>
-        </Stack>
+        <TransactionAmount transaction={row} currency={getTransactionCurrency(row, accountsById)} />
       ),
     },
+    { id: 'actions', header: '', align: 'right', width: 72, render: renderMenu },
   ];
 
   const noAccountsYet = accounts !== null && accounts.length === 0;
   // A transfer needs two distinct accounts to move money between.
   const canTransfer = (accounts?.length ?? 0) >= 2;
+  const nothingRecorded = !transactions || transactions.length === 0;
+
+  const clearAllFilters = () => {
+    setSearchFilters(defaultTransactionFilters);
+    setDateFilter(ALL_TIME);
+  };
 
   return (
     <Box>
       <PageHeader
         title="Transactions"
-        subtitle="Track income, expenses, and transfers between your accounts."
+        subtitle="Everything that went in, out or between your accounts."
         actions={
           <>
-            <Button
-              variant="outlined"
-              startIcon={<FileDownloadOutlinedIcon />}
-              onClick={handleExportCsv}
-              disabled={noAccountsYet || (visibleTransactions?.length ?? 0) === 0}
-            >
-              Export CSV
-            </Button>
-            <Button
-              variant="outlined"
-              startIcon={<UploadFileOutlinedIcon />}
-              onClick={() => navigate('/import')}
-              disabled={noAccountsYet}
-            >
+            <Button variant="outlined" onClick={() => navigate('/import')} disabled={noAccountsYet}>
               Import CSV
             </Button>
             <Button
               variant="contained"
-              startIcon={<AddOutlinedIcon />}
               endIcon={<ArrowDropDownOutlinedIcon />}
+              aria-haspopup="menu"
+              aria-expanded={Boolean(addMenuAnchor) || undefined}
               onClick={openAddMenu}
               disabled={noAccountsYet}
             >
-              Add Transaction
+              Add transaction
             </Button>
             <Menu anchorEl={addMenuAnchor} open={Boolean(addMenuAnchor)} onClose={closeAddMenu}>
-              <MenuItem onClick={openCreateIncome}>Add Income</MenuItem>
-              <MenuItem onClick={openCreateExpense}>Add Expense</MenuItem>
-              <MenuItem onClick={openCreateRefund}>Add Refund</MenuItem>
-              <MenuItem onClick={openCreateAdjustment}>Add Adjustment</MenuItem>
-              <MenuItem onClick={openCreateTransfer} disabled={!canTransfer}>
-                Add Transfer
+              <MenuItem onClick={() => openCreate('expense')}>Add expense</MenuItem>
+              <MenuItem onClick={() => openCreate('income')}>Add income</MenuItem>
+              <MenuItem onClick={() => openCreate('transfer')} disabled={!canTransfer}>
+                Add transfer
               </MenuItem>
+              <MenuItem onClick={() => openCreate('refund')}>Add refund</MenuItem>
+              <MenuItem onClick={() => openCreate('adjustment')}>Add adjustment</MenuItem>
             </Menu>
           </>
         }
       />
 
-      {loadError && (
-        <ErrorState description={loadError.message} onRetry={() => setReloadKey((k) => k + 1)} />
-      )}
+      {loadError && <ErrorState error={loadError} onRetry={() => setReloadKey((k) => k + 1)} />}
 
       {!loadError && noAccountsYet && (
-        <EmptyState
-          icon={<AccountBalanceWalletOutlinedIcon fontSize="inherit" />}
-          title="Add an account first"
-          description="Transactions need an account to belong to — add a bank account, cash wallet, or credit card before recording income or expenses."
-          actionLabel="Add Account"
-          onAction={() => navigate('/accounts')}
-        />
+        <Paper variant="outlined" sx={{ borderRadius: 1.5 }}>
+          <EmptyState
+            icon={<AccountBalanceWalletOutlinedIcon fontSize="inherit" />}
+            title="Add an account first"
+            description="Every transaction belongs to an account. Add a bank account, card or cash wallet to start."
+            actionLabel="Add account"
+            onAction={() => navigate('/accounts')}
+          />
+        </Paper>
       )}
 
       {!loadError && !noAccountsYet && (
-        <Box sx={{ mb: 2 }}>
-          <Stack spacing={1.5}>
-            <DateRangeFilter value={dateFilter} onChange={setDateFilter} />
-            <TransactionFilters
-              value={searchFilters}
-              onChange={setSearchFilters}
-              accountOptions={accountOptions}
-              resultCount={visibleTransactions?.length ?? 0}
-            />
-          </Stack>
-        </Box>
-      )}
-
-      {!loadError && !noAccountsYet && (
-        <DataTable
-          columns={columns}
-          rows={visibleTransactions ?? []}
-          getRowId={(row) => row.id}
-          loading={transactions === null || accounts === null}
-          emptyTitle={
-            !transactions || transactions.length === 0
-              ? 'No transactions yet'
-              : dateFilteredTransactions && dateFilteredTransactions.length === 0
-                ? 'No transactions in this range'
-                : 'No transactions match your filters'
-          }
-          emptyDescription={
-            !transactions || transactions.length === 0
-              ? 'Add your first income or expense entry to start building your ledger.'
-              : dateFilteredTransactions && dateFilteredTransactions.length === 0
-                ? 'Try a wider date range, or switch back to "All time".'
-                : 'Try a different search term, or clear the filters above.'
-          }
-        />
+        <>
+          <TransactionFilters
+            value={searchFilters}
+            onChange={setSearchFilters}
+            dateRange={dateFilter}
+            onDateRangeChange={setDateFilter}
+            accountOptions={accountOptions}
+            currency={profile?.currency}
+            resultCount={visibleTransactions?.length ?? 0}
+            actions={
+              <IconAction
+                label="Export CSV"
+                onClick={handleExportCsv}
+                disabled={(visibleTransactions?.length ?? 0) === 0}
+                sx={{ border: 1, borderColor: 'divider', bgcolor: 'background.paper' }}
+              >
+                <FileDownloadOutlinedIcon />
+              </IconAction>
+            }
+          />
+          <DataTable
+            columns={columns}
+            rows={visibleTransactions ?? []}
+            getRowId={(row) => row.id}
+            loading={transactions === null || accounts === null}
+            loadingMessage="Loading transactions"
+            onRowClick={openEditDialog}
+            defaultSort={{ columnId: 'date', order: 'desc' }}
+            defaultRowsPerPage={25}
+            renderNarrowRow={(row) => (
+              <NarrowRow
+                title={getTransactionName(row, categories ?? [])}
+                detail={getDetail(row) ?? getTransactionAccount(row, accountsById)}
+                value={<TransactionAmount transaction={row} currency={getTransactionCurrency(row, accountsById)} />}
+                valueDetail={formatDate(row.date)}
+                onOpen={() => openEditDialog(row)}
+                menu={renderMenu(row)}
+              />
+            )}
+            emptyTitle={nothingRecorded ? 'No transactions yet' : 'No transactions match your filters'}
+            emptyDescription={
+              nothingRecorded
+                ? 'Add your first one, or bring in your history from a bank’s CSV file.'
+                : 'Try a wider date range or fewer filters.'
+            }
+            emptyActionLabel={nothingRecorded ? 'Add transaction' : 'Clear all filters'}
+            onEmptyAction={nothingRecorded ? () => openCreate('expense') : clearAllFilters}
+            emptySecondaryActionLabel={nothingRecorded ? 'Import CSV' : undefined}
+            onEmptySecondaryAction={nothingRecorded ? () => navigate('/import') : undefined}
+          />
+        </>
       )}
 
       <IncomeFormDialog

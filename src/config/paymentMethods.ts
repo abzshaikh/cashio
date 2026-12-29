@@ -2,10 +2,10 @@ import type { PaymentMethod } from '../types/transaction';
 
 export const paymentMethodMeta: Record<PaymentMethod, { label: string }> = {
   cash: { label: 'Cash' },
-  debit_card: { label: 'Debit Card' },
-  credit_card: { label: 'Credit Card' },
+  debit_card: { label: 'Debit card' },
+  credit_card: { label: 'Credit card' },
   upi: { label: 'UPI' },
-  net_banking: { label: 'Net Banking' },
+  net_banking: { label: 'Net banking' },
   wallet: { label: 'Wallet' },
   cheque: { label: 'Cheque' },
   other: { label: 'Other' },

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { screen, fireEvent, waitFor } from '@testing-library/react';
+import { renderWithProviders as render } from '../../test/renderWithProviders';
 import { CategoriesSection } from './CategoriesSection';
 import type { ExpenseCategoryRecord } from '../../types/category';
 
@@ -79,82 +80,103 @@ beforeEach(() => {
 describe('CategoriesSection', () => {
   it('shows a loading state while categories are still subscribing', () => {
     setup({ categories: null });
-    expect(screen.getByText('Loading categories…')).toBeInTheDocument();
+    expect(screen.queryByText('Setting up your categories')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add category' })).not.toBeInTheDocument();
   });
 
   it('shows a seeding placeholder when the list is empty', () => {
     setup({ categories: [] });
-    expect(screen.getByText('Setting up your categories…')).toBeInTheDocument();
+    expect(screen.getByText('Setting up your categories')).toBeInTheDocument();
   });
 
   it('shows an error state and retries on demand', () => {
     const reload = vi.fn();
     setup({ categories: [], error: new Error('Failed to load'), reload });
-    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.getByText('We couldn’t load this')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(reload).toHaveBeenCalled();
   });
 
-  it('renders each category with its subcategory count and a Default badge', () => {
+  it('renders each category with its subcategory count', () => {
     setup();
     expect(screen.getByText('Food')).toBeInTheDocument();
     expect(screen.getByText('Pet Care')).toBeInTheDocument();
-    expect(screen.getByText('1 subcategory')).toBeInTheDocument();
-    expect(screen.getByText('0 subcategories')).toBeInTheDocument();
-    expect(screen.getByText('Default')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '1 subcategory in Food' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '0 subcategories in Pet Care' })).toBeInTheDocument();
   });
 
-  it('creates a custom category', async () => {
+  it('adds a category from the field under the list, then empties the field', async () => {
     createExpenseCategoryMock.mockResolvedValue('new-id');
     setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Add Category' }));
-    const dialog = screen.getByRole('dialog');
-    fireEvent.change(within(dialog).getByLabelText('Category name'), {
-      target: { value: 'Travel' },
-    });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Category' }));
+    const field = screen.getByLabelText('New category');
+    fireEvent.change(field, { target: { value: 'Travel' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add category' }));
     await waitFor(() =>
-      expect(createExpenseCategoryMock).toHaveBeenCalledWith(
-        'user-1',
-        ['food', 'pet_care'],
-        'Travel',
-      ),
+      expect(createExpenseCategoryMock).toHaveBeenCalledWith('user-1', ['food', 'pet_care'], 'Travel'),
     );
     expect(notifySuccess).toHaveBeenCalledWith('Category added');
+    await waitFor(() => expect(field).toHaveValue(''));
   });
 
-  it('renames a category from its actions menu', async () => {
+  it('keeps the typed name when adding fails', async () => {
+    createExpenseCategoryMock.mockRejectedValue(new Error('Offline'));
+    setup();
+    const field = screen.getByLabelText('New category');
+    fireEvent.change(field, { target: { value: 'Travel' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add category' }));
+    await waitFor(() => expect(notifyError).toHaveBeenCalled());
+    expect(field).toHaveValue('Travel');
+  });
+
+  it('asks for a name when the field is empty', () => {
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Add category' }));
+    expect(screen.getByText('Enter a category name')).toBeInTheDocument();
+    expect(createExpenseCategoryMock).not.toHaveBeenCalled();
+  });
+
+  it('renames a category in place on Enter', async () => {
     renameExpenseCategoryMock.mockResolvedValue(undefined);
     setup();
-    fireEvent.click(screen.getByLabelText('Actions for Pet Care'));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Rename' }));
-    const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByDisplayValue('Pet Care')).toBeInTheDocument();
-    fireEvent.change(within(dialog).getByLabelText('Category name'), {
-      target: { value: 'Pets' },
-    });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
-    await waitFor(() =>
-      expect(renameExpenseCategoryMock).toHaveBeenCalledWith('cat-pet-care', 'Pets'),
-    );
-    expect(notifySuccess).toHaveBeenCalledWith('Category updated');
+    fireEvent.click(screen.getByRole('button', { name: 'Rename Pet Care' }));
+    const input = screen.getByLabelText('Category name');
+    expect(input).toHaveValue('Pet Care');
+    fireEvent.change(input, { target: { value: 'Pets' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => expect(renameExpenseCategoryMock).toHaveBeenCalledWith('cat-pet-care', 'Pets'));
+    expect(renameExpenseCategoryMock).toHaveBeenCalledTimes(1);
+    expect(notifySuccess).toHaveBeenCalledWith('Category renamed');
+  });
+
+  it('puts the old name back on Escape, and never saves an empty one', () => {
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Rename Pet Care' }));
+    fireEvent.change(screen.getByLabelText('Category name'), { target: { value: 'Pets' } });
+    fireEvent.keyDown(screen.getByLabelText('Category name'), { key: 'Escape' });
+    expect(screen.getByRole('button', { name: 'Rename Pet Care' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rename Pet Care' }));
+    fireEvent.change(screen.getByLabelText('Category name'), { target: { value: '  ' } });
+    fireEvent.keyDown(screen.getByLabelText('Category name'), { key: 'Enter' });
+    expect(renameExpenseCategoryMock).not.toHaveBeenCalled();
   });
 
   it('deletes a category after confirmation', async () => {
     confirmMock.mockResolvedValue(true);
     deleteExpenseCategoryMock.mockResolvedValue(undefined);
     setup();
-    fireEvent.click(screen.getByLabelText('Actions for Pet Care'));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete category Pet Care' }));
     await waitFor(() => expect(deleteExpenseCategoryMock).toHaveBeenCalledWith('cat-pet-care'));
+    expect(confirmMock).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Delete category “Pet Care”?', confirmLabel: 'Delete category' }),
+    );
     expect(notifySuccess).toHaveBeenCalledWith('Category deleted');
   });
 
   it('does not delete a category when the confirmation is declined', async () => {
     confirmMock.mockResolvedValue(false);
     setup();
-    fireEvent.click(screen.getByLabelText('Actions for Pet Care'));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete category Pet Care' }));
     await waitFor(() => expect(confirmMock).toHaveBeenCalled());
     expect(deleteExpenseCategoryMock).not.toHaveBeenCalled();
   });
@@ -162,54 +184,33 @@ describe('CategoriesSection', () => {
   it('adds a subcategory to a category', async () => {
     addExpenseSubcategoryMock.mockResolvedValue(undefined);
     setup();
-    // Expand the Food category's accordion to reach its subcategory chips.
-    fireEvent.click(screen.getByText('Food'));
+    fireEvent.click(screen.getByRole('button', { name: '1 subcategory in Food' }));
+    fireEvent.change(screen.getByLabelText('New subcategory in Food'), { target: { value: 'Meal Kits' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add subcategory' }));
-    const dialog = screen.getByRole('dialog');
-    expect(
-      within(dialog).getByRole('heading', { name: 'Add Subcategory to Food' }),
-    ).toBeInTheDocument();
-    fireEvent.change(within(dialog).getByLabelText('Subcategory name'), {
-      target: { value: 'Meal Kits' },
-    });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Subcategory' }));
-    await waitFor(() =>
-      expect(addExpenseSubcategoryMock).toHaveBeenCalledWith(foodCategory, 'Meal Kits'),
-    );
+    await waitFor(() => expect(addExpenseSubcategoryMock).toHaveBeenCalledWith(foodCategory, 'Meal Kits'));
     expect(notifySuccess).toHaveBeenCalledWith('Subcategory added');
   });
 
-  it('renames a subcategory by clicking its chip', async () => {
+  it('renames a subcategory in place', async () => {
     renameExpenseSubcategoryMock.mockResolvedValue(undefined);
     setup();
-    fireEvent.click(screen.getByText('Food'));
-    fireEvent.click(screen.getByText('Restaurants'));
-    const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByDisplayValue('Restaurants')).toBeInTheDocument();
-    fireEvent.change(within(dialog).getByLabelText('Subcategory name'), {
-      target: { value: 'Dining Out' },
-    });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    fireEvent.click(screen.getByRole('button', { name: '1 subcategory in Food' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rename Restaurants' }));
+    const input = screen.getByLabelText('Subcategory name');
+    fireEvent.change(input, { target: { value: 'Dining Out' } });
+    fireEvent.blur(input);
     await waitFor(() =>
-      expect(renameExpenseSubcategoryMock).toHaveBeenCalledWith(
-        foodCategory,
-        'restaurants',
-        'Dining Out',
-      ),
+      expect(renameExpenseSubcategoryMock).toHaveBeenCalledWith(foodCategory, 'restaurants', 'Dining Out'),
     );
-    expect(notifySuccess).toHaveBeenCalledWith('Subcategory updated');
+    expect(notifySuccess).toHaveBeenCalledWith('Subcategory renamed');
   });
 
   it('deletes a subcategory after confirmation', async () => {
     confirmMock.mockResolvedValue(true);
     removeExpenseSubcategoryMock.mockResolvedValue(undefined);
     setup();
-    fireEvent.click(screen.getByText('Food'));
-    const chip = screen.getByText('Restaurants').closest('.MuiChip-root');
-    if (!chip) throw new Error('Subcategory chip not found');
-    const deleteIcon = chip.querySelector('.MuiChip-deleteIcon');
-    if (!deleteIcon) throw new Error('Chip delete icon not found');
-    fireEvent.click(deleteIcon);
+    fireEvent.click(screen.getByRole('button', { name: '1 subcategory in Food' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete subcategory Restaurants' }));
     await waitFor(() =>
       expect(removeExpenseSubcategoryMock).toHaveBeenCalledWith(foodCategory, 'restaurants'),
     );

@@ -1,17 +1,9 @@
 import { useMemo } from 'react';
-import Card from '@mui/material/Card';
-import CardHeader from '@mui/material/CardHeader';
-import CardContent from '@mui/material/CardContent';
-import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
-import IconButton from '@mui/material/IconButton';
-import Tooltip from '@mui/material/Tooltip';
-import Divider from '@mui/material/Divider';
-import TipsAndUpdatesOutlinedIcon from '@mui/icons-material/TipsAndUpdatesOutlined';
-import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
+import Box from '@mui/material/Box';
+import { Panel } from '../common/Panel';
 import { CurrencyText } from '../common/CurrencyText';
-import { EmptyState } from '../common/EmptyState';
 import {
   getSuggestedCategoryBudgets,
   getSuggestedOverallBudget,
@@ -58,100 +50,86 @@ export function SmartSuggestionsSection({
   const hasSuggestions = overallSuggestion !== null || categorySuggestions.length > 0;
 
   return (
-    <Card variant="outlined" sx={{ mb: 3 }}>
-      <CardHeader
-        title="Smart Suggestions"
-        subheader={`Based on your average spending over the last ${SUGGESTION_TRAILING_MONTHS} months.`}
-      />
-      <CardContent>
-        {!hasSuggestions && (
-          <EmptyState
-            icon={<TipsAndUpdatesOutlinedIcon fontSize="inherit" />}
-            title="Not enough history yet"
-            description={`Keep recording expenses — once you have at least a month of history, this card will suggest budget amounts based on your average spending.`}
-          />
-        )}
+    <Panel
+      title="Suggested budgets"
+      description={`From your average spending over the last ${SUGGESTION_TRAILING_MONTHS} months.`}
+      flush={hasSuggestions}
+    >
+      {!hasSuggestions && (
+        <Typography variant="body2" color="textSecondary">
+          Not enough history yet. Suggestions appear once you’ve logged a full month of spending.
+        </Typography>
+      )}
 
-        {hasSuggestions && (
-          <Stack spacing={2}>
-            {overallSuggestion !== null && (
-              <Stack
-                direction="row"
-                spacing={1}
-                sx={{ alignItems: 'center', justifyContent: 'space-between' }}
-              >
-                <Stack>
-                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                    Overall monthly budget
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    <CurrencyText amount={overallSuggestion} currency={currency} component="span" />{' '}
-                    /month
-                  </Typography>
-                </Stack>
-                <Button
-                  size="small"
-                  variant="outlined"
-                  startIcon={<AutoAwesomeOutlinedIcon />}
-                  onClick={() => onUseOverall(overallSuggestion)}
-                >
-                  Create
-                </Button>
-              </Stack>
-            )}
+      {hasSuggestions && (
+        <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+          {overallSuggestion !== null && (
+            <SuggestionRow
+              label="Whole month"
+              amount={overallSuggestion}
+              currency={currency}
+              actionName="Create budget for the whole month"
+              onUse={() => onUseOverall(overallSuggestion)}
+            />
+          )}
+          {categorySuggestions.map((suggestion) => {
+            const label = getCategoryLabel(categories, suggestion.categoryId);
+            return (
+              <SuggestionRow
+                key={suggestion.categoryId}
+                label={label}
+                amount={suggestion.suggestedAmount}
+                currency={currency}
+                actionName={`Create budget for ${label}`}
+                onUse={() => onUseCategories([suggestion])}
+              />
+            );
+          })}
+        </Box>
+      )}
 
-            {overallSuggestion !== null && categorySuggestions.length > 0 && <Divider />}
+      {categorySuggestions.length > 1 && (
+        <Box sx={{ px: { xs: 2, sm: 3 }, py: 2, borderTop: 1, borderColor: 'divider' }}>
+          <Button variant="outlined" onClick={() => onUseCategories(categorySuggestions)}>
+            Create one budget from all {categorySuggestions.length} categories
+          </Button>
+        </Box>
+      )}
+    </Panel>
+  );
+}
 
-            {categorySuggestions.length > 0 && (
-              <Stack spacing={1}>
-                <Stack
-                  direction="row"
-                  sx={{ alignItems: 'center', justifyContent: 'space-between' }}
-                >
-                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                    By category
-                  </Typography>
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    startIcon={<AutoAwesomeOutlinedIcon />}
-                    onClick={() => onUseCategories(categorySuggestions)}
-                  >
-                    Create from all
-                  </Button>
-                </Stack>
-                {categorySuggestions.map((suggestion) => (
-                  <Stack
-                    key={suggestion.categoryId}
-                    direction="row"
-                    sx={{ alignItems: 'center', justifyContent: 'space-between' }}
-                  >
-                    <Typography variant="body2" color="text.secondary">
-                      {getCategoryLabel(categories, suggestion.categoryId)}
-                    </Typography>
-                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                      <CurrencyText
-                        amount={suggestion.suggestedAmount}
-                        currency={currency}
-                        component="span"
-                      />
-                      <Tooltip title="Create a budget from this suggestion">
-                        <IconButton
-                          size="small"
-                          aria-label={`Use suggestion for ${getCategoryLabel(categories, suggestion.categoryId)}`}
-                          onClick={() => onUseCategories([suggestion])}
-                        >
-                          <AutoAwesomeOutlinedIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                    </Stack>
-                  </Stack>
-                ))}
-              </Stack>
-            )}
-          </Stack>
-        )}
-      </CardContent>
-    </Card>
+interface SuggestionRowProps {
+  label: string;
+  amount: number;
+  currency?: string;
+  actionName: string;
+  onUse: () => void;
+}
+
+function SuggestionRow({ label, amount, currency, actionName, onUse }: SuggestionRowProps) {
+  return (
+    <Box
+      component="li"
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 2,
+        pl: { xs: 2, sm: 3 },
+        pr: 1.5,
+        minHeight: 48,
+        '& + &': { borderTop: 1, borderColor: 'divider' },
+      }}
+    >
+      <Typography variant="body2" noWrap sx={{ flex: 1, minWidth: 0 }}>
+        {label}
+      </Typography>
+      <Typography variant="body2" component="span" sx={{ fontWeight: 500 }}>
+        <CurrencyText amount={amount} currency={currency} />
+      </Typography>
+      <Button size="small" aria-label={actionName} onClick={onUse}>
+        Create
+      </Button>
+    </Box>
   );
 }

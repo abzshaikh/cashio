@@ -1,23 +1,25 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Drawer from '@mui/material/Drawer';
+import Link from '@mui/material/Link';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
-import { QuickAddFab } from './QuickAddFab';
-import { navItems } from '../../config/navConfig';
+import { getPageLabel } from '../../config/navConfig';
+import { PAGE_MAX_WIDTH } from '../../theme/theme';
 import { useRecurringTransactionGenerator } from '../../hooks/useRecurringTransactionGenerator';
 import { useNotificationSync } from '../../hooks/useNotificationSync';
+import { usePageTitle } from '../../hooks/usePageTitle';
 
-const DRAWER_WIDTH = 260;
+const SIDEBAR_WIDTH = 240;
 
 export function AppLayout() {
   const theme = useTheme();
-  const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const location = useLocation();
+  const isNarrow = useMediaQuery(theme.breakpoints.down('sm'));
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { pathname } = useLocation();
 
   // Phase 14: checks for due recurring transactions once per session,
   // regardless of which page the user lands on first — see that hook's doc
@@ -27,64 +29,79 @@ export function AppLayout() {
   // for turning Phase 24's insight rules into persisted notifications.
   useNotificationSync();
 
-  const pageTitle = useMemo(() => {
-    const match = navItems.find((item) =>
-      item.path === '/' ? location.pathname === '/' : location.pathname.startsWith(item.path),
-    );
-    return match?.label ?? 'Coinlo';
-  }, [location.pathname]);
+  usePageTitle(getPageLabel(pathname));
+
+  // A new page starts at its top, not wherever the last one was scrolled to.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
 
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh' }}>
-      <Box component="nav" sx={{ width: { md: DRAWER_WIDTH }, flexShrink: { md: 0 } }}>
-        {isDesktop ? (
-          <Drawer
-            variant="permanent"
-            open
-            sx={{
-              '& .MuiDrawer-paper': {
-                width: DRAWER_WIDTH,
-                boxSizing: 'border-box',
-                borderRight: 1,
-                borderColor: 'divider',
-              },
-            }}
-          >
-            <Sidebar />
-          </Drawer>
-        ) : (
-          <Drawer
-            variant="temporary"
-            open={mobileOpen}
-            onClose={() => setMobileOpen(false)}
-            ModalProps={{ keepMounted: true }}
-            sx={{
-              '& .MuiDrawer-paper': { width: DRAWER_WIDTH, boxSizing: 'border-box' },
-            }}
-          >
-            <Sidebar onNavigate={() => setMobileOpen(false)} />
-          </Drawer>
-        )}
-      </Box>
-      <Box
-        component="main"
+    <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, minHeight: '100vh' }}>
+      <Link
+        href="#main-content"
         sx={{
-          flexGrow: 1,
-          minWidth: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          bgcolor: 'background.default',
+          position: 'fixed',
+          top: 8,
+          left: 8,
+          zIndex: 'tooltip',
+          px: 2,
+          py: 1.5,
+          borderRadius: 1,
+          bgcolor: 'background.paper',
+          border: 1,
+          borderColor: 'divider',
+          typography: 'body2',
+          '&:not(:focus)': { transform: 'translateY(-200%)' },
         }}
       >
-        <Topbar title={pageTitle} onMenuClick={() => setMobileOpen(true)} />
-        <Box sx={{ p: { xs: 2, sm: 3 }, flex: 1 }}>
+        Skip to main content
+      </Link>
+
+      {isNarrow ? (
+        <>
+          <Topbar onMenuClick={() => setMenuOpen(true)} />
+          <Drawer
+            open={menuOpen}
+            onClose={() => setMenuOpen(false)}
+            slotProps={{ paper: { 'aria-label': 'Menu', sx: { width: 280 } } }}
+          >
+            <Sidebar inDrawer onNavigate={() => setMenuOpen(false)} />
+          </Drawer>
+        </>
+      ) : (
+        <Box
+          component="aside"
+          aria-label="Sidebar"
+          sx={{
+            width: SIDEBAR_WIDTH,
+            flexShrink: 0,
+            position: 'sticky',
+            top: 0,
+            height: '100vh',
+            bgcolor: 'background.paper',
+            borderRight: 1,
+            borderColor: 'divider',
+          }}
+        >
+          <Sidebar />
+        </Box>
+      )}
+
+      <Box component="main" id="main-content" tabIndex={-1} sx={{ flexGrow: 1, minWidth: 0 }}>
+        <Box
+          sx={{
+            width: '100%',
+            maxWidth: PAGE_MAX_WIDTH,
+            mx: 'auto',
+            px: { xs: 2, sm: 4 },
+            pt: { xs: 3, sm: 4 },
+            pb: 8,
+          }}
+        >
           <Outlet />
         </Box>
       </Box>
-      {/* Phase 38: fixed-position, so its place in the tree doesn't matter
-          for layout — mounted here alongside the other "available on every
-          authenticated page" concerns above. */}
-      <QuickAddFab />
     </Box>
   );
 }

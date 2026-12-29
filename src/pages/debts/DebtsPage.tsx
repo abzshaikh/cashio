@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Grid from '@mui/material/Grid';
 import RequestQuoteOutlinedIcon from '@mui/icons-material/RequestQuoteOutlined';
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
-import AccountBalanceOutlinedIcon from '@mui/icons-material/AccountBalanceOutlined';
-import PriceCheckOutlinedIcon from '@mui/icons-material/PriceCheckOutlined';
-import CelebrationOutlinedIcon from '@mui/icons-material/CelebrationOutlined';
+import Paper from '@mui/material/Paper';
+import { formatCurrency } from '../../utils/formatCurrency';
+import { formatDate } from '../../utils/formatDate';
+import { RecordList } from '../../components/common/RecordList';
+import { SummaryLine } from '../../components/common/SummaryLine';
+import { debtCategoryMeta } from '../../config/debtCategories';
 import { PageHeader } from '../../components/common/PageHeader';
 import { LoadingState } from '../../components/common/LoadingState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { EmptyState } from '../../components/common/EmptyState';
-import { StatCard } from '../../components/common/StatCard';
 import { CurrencyText } from '../../components/common/CurrencyText';
 import { DebtCard } from '../../components/debts/DebtCard';
 import { DebtFormDialog } from '../../components/debts/DebtFormDialog';
@@ -35,6 +36,7 @@ import type { DebtFormValues } from '../../schemas/debtSchemas';
 import type { DebtPaymentFormValues } from '../../schemas/debtPaymentSchemas';
 import type { Debt } from '../../types/debt';
 import type { DebtPayment } from '../../types/debtPayment';
+import { getActionErrorMessage } from '../../utils/errorMessages';
 
 export function DebtsPage() {
   const { user, profile } = useAuth();
@@ -116,9 +118,9 @@ export function DebtsPage() {
   const handleDeleteDebt = async (debt: Debt) => {
     if (!user) return;
     const confirmed = await confirm({
-      title: 'Delete debt?',
-      message: `This permanently deletes "${debt.lender}" and every payment recorded against it.`,
-      confirmLabel: 'Delete',
+      title: `Delete debt “${debt.lender}”?`,
+      message: 'The debt and every payment recorded against it are removed for good.',
+      confirmLabel: 'Delete debt',
       destructive: true,
     });
     if (!confirmed) return;
@@ -126,7 +128,7 @@ export function DebtsPage() {
       await deleteDebt(user.uid, debt.id);
       success('Debt deleted');
     } catch (error) {
-      notifyError(error instanceof Error ? error.message : 'Failed to delete debt.');
+      notifyError(getActionErrorMessage(error, 'We couldn’t delete debt. Check your connection and try again.'));
     }
   };
 
@@ -139,9 +141,9 @@ export function DebtsPage() {
 
   const handleDeletePayment = async (payment: DebtPayment) => {
     const confirmed = await confirm({
-      title: 'Delete payment?',
-      message: "This removes it from the debt's progress. This cannot be undone.",
-      confirmLabel: 'Delete',
+      title: `Delete payment of ${formatCurrency(payment.amount, { currency: profile?.currency })} on ${formatDate(payment.date)}?`,
+      message: 'The amount goes back onto what you owe. This can’t be undone.',
+      confirmLabel: 'Delete payment',
       destructive: true,
     });
     if (!confirmed) return;
@@ -149,7 +151,7 @@ export function DebtsPage() {
       await deleteDebtPayment(payment.id);
       success('Payment deleted');
     } catch (error) {
-      notifyError(error instanceof Error ? error.message : 'Failed to delete payment.');
+      notifyError(getActionErrorMessage(error, 'We couldn’t delete payment. Check your connection and try again.'));
     }
   };
 
@@ -170,79 +172,66 @@ export function DebtsPage() {
 
   const currency = profile?.currency ?? 'INR';
 
+  const isLoaded = debts !== null && payments !== null;
+
   return (
     <Box>
       <PageHeader
         title="Debts"
-        subtitle="Track what you owe and chip away at it, one payment at a time."
+        subtitle="What you owe, who to, and how much of each is paid off."
         actions={
           <Button variant="contained" startIcon={<AddOutlinedIcon />} onClick={openCreateDialog}>
-            Add Debt
+            Add debt
           </Button>
+        }
+        meta={
+          isLoaded && debts.length > 0 ? (
+            <SummaryLine
+              items={[
+                { label: 'Total outstanding', value: <CurrencyText amount={totals.outstanding} currency={currency} /> },
+                { label: 'Total original amount', value: <CurrencyText amount={totals.original} currency={currency} /> },
+                { label: 'Debts paid off', value: `${totals.paidOff} / ${debts.length}` },
+              ]}
+            />
+          ) : undefined
         }
       />
 
-      {loadError && (
-        <ErrorState description={loadError.message} onRetry={() => setReloadKey((k) => k + 1)} />
+      {loadError && <ErrorState error={loadError} onRetry={() => setReloadKey((k) => k + 1)} />}
+
+      {!loadError && !isLoaded && <LoadingState message="Loading debts" />}
+
+      {!loadError && isLoaded && debts.length === 0 && (
+        <Paper variant="outlined" sx={{ borderRadius: 1.5 }}>
+          <EmptyState
+            icon={<RequestQuoteOutlinedIcon fontSize="inherit" />}
+            title="No debts yet"
+            description="Add a loan or money you’ve borrowed, then record payments to watch the balance come down."
+            actionLabel="Add debt"
+            onAction={openCreateDialog}
+          />
+        </Paper>
       )}
 
-      {!loadError && (debts === null || payments === null) && <LoadingState message="Loading debts…" />}
-
-      {!loadError && debts !== null && payments !== null && debts.length === 0 && (
-        <EmptyState
-          icon={<RequestQuoteOutlinedIcon fontSize="inherit" />}
-          title="No debts tracked yet"
-          description="Add a loan, a mortgage, or money borrowed from family, and track your payments toward paying it off."
-          actionLabel="Add Debt"
-          onAction={openCreateDialog}
+      {!loadError && isLoaded && debts.length > 0 && (
+        <RecordList
+          items={debts}
+          getKey={(debt) => debt.id}
+          getSearchText={(debt) => `${debt.lender} ${debtCategoryMeta[debt.category]?.label ?? ''} ${debt.notes}`}
+          searchLabel="Search debts"
+          noun="debts"
+          renderItem={(debt) => (
+            <DebtCard
+              debt={debt}
+              payments={payments}
+              currency={currency}
+              onEdit={openEditDialog}
+              onDelete={handleDeleteDebt}
+              onAddPayment={setPaymentDebt}
+              onDeletePayment={handleDeletePayment}
+            />
+          )}
         />
-      )}
-
-      {!loadError && debts !== null && payments !== null && debts.length > 0 && (
-        <>
-          <Grid container spacing={2} sx={{ mb: 3 }}>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <StatCard
-                label="Total outstanding"
-                value={<CurrencyText amount={totals.outstanding} currency={currency} />}
-                icon={AccountBalanceOutlinedIcon}
-                color="warning"
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <StatCard
-                label="Total original amount"
-                value={<CurrencyText amount={totals.original} currency={currency} />}
-                icon={PriceCheckOutlinedIcon}
-                color="primary"
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <StatCard
-                label="Debts paid off"
-                value={`${totals.paidOff} / ${debts.length}`}
-                icon={CelebrationOutlinedIcon}
-                color="secondary"
-              />
-            </Grid>
-          </Grid>
-
-          <Grid container spacing={2}>
-            {debts.map((debt) => (
-              <Grid key={debt.id} size={{ xs: 12, sm: 6, md: 4 }}>
-                <DebtCard
-                  debt={debt}
-                  payments={payments}
-                  currency={currency}
-                  onEdit={openEditDialog}
-                  onDelete={handleDeleteDebt}
-                  onAddPayment={setPaymentDebt}
-                  onDeletePayment={handleDeletePayment}
-                />
-              </Grid>
-            ))}
-          </Grid>
-        </>
       )}
 
       <DebtFormDialog

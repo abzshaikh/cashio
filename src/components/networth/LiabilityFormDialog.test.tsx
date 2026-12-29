@@ -7,7 +7,7 @@ import type { LiabilityFormValues } from '../../schemas/liabilitySchemas';
 describe('LiabilityFormDialog', () => {
   it('renders the create title', () => {
     render(<LiabilityFormDialog open mode="create" onClose={vi.fn()} onSubmit={vi.fn()} />);
-    expect(screen.getByRole('heading', { name: 'Add Liability' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Add liability' })).toBeInTheDocument();
   });
 
   it('renders the edit title and populates initial values', () => {
@@ -26,7 +26,7 @@ describe('LiabilityFormDialog', () => {
         onSubmit={vi.fn()}
       />,
     );
-    expect(screen.getByRole('heading', { name: 'Edit Liability' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Edit liability' })).toBeInTheDocument();
     expect(screen.getByDisplayValue('Back taxes')).toBeInTheDocument();
     expect(screen.getByDisplayValue('3000')).toBeInTheDocument();
   });
@@ -35,7 +35,7 @@ describe('LiabilityFormDialog', () => {
     const onSubmit = vi.fn();
     render(<LiabilityFormDialog open mode="create" onClose={vi.fn()} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText('Amount owed'), { target: { value: '1000' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Liability' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add liability' }));
     await waitFor(() => expect(screen.getByText('Enter a label')).toBeInTheDocument());
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -45,7 +45,7 @@ describe('LiabilityFormDialog', () => {
     render(<LiabilityFormDialog open mode="create" onClose={vi.fn()} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText('Label'), { target: { value: 'IOU' } });
     fireEvent.change(screen.getByLabelText('Amount owed'), { target: { value: '0' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Liability' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add liability' }));
     await waitFor(() =>
       expect(screen.getByText('Value must be greater than zero')).toBeInTheDocument(),
     );
@@ -57,7 +57,7 @@ describe('LiabilityFormDialog', () => {
     render(<LiabilityFormDialog open mode="create" onClose={vi.fn()} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText('Label'), { target: { value: 'IOU' } });
     fireEvent.change(screen.getByLabelText('Amount owed'), { target: { value: '500' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Liability' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add liability' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({ label: 'IOU', value: 500, type: 'other' }),

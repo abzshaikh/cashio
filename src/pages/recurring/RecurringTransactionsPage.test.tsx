@@ -123,6 +123,11 @@ function setup(rules: RecurringTransaction[] | 'error' = [rentRule], accounts: A
   render(<RecurringTransactionsPage />);
 }
 
+function chooseRowAction(name: string) {
+  fireEvent.click(screen.getByRole('button', { name: /^Actions for/ }));
+  fireEvent.click(screen.getByRole('menuitem', { name }));
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
 });
@@ -141,7 +146,7 @@ describe('RecurringTransactionsPage', () => {
 
   it('shows an error state when the subscription fails', () => {
     setup('error');
-    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.getByText('We couldn’t load this')).toBeInTheDocument();
   });
 
   it('prompts to add an account first when there are none', () => {
@@ -152,7 +157,7 @@ describe('RecurringTransactionsPage', () => {
   it('opens the create dialog and creates a recurring rule', async () => {
     createRecurringTransactionMock.mockResolvedValue('new-id');
     setup([]);
-    fireEvent.click(screen.getByRole('button', { name: 'Add Recurring Rule' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add recurring rule' })[0]);
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: '499' } });
     fireEvent.mouseDown(within(dialog).getByRole('combobox', { name: 'Account' }));
@@ -162,7 +167,7 @@ describe('RecurringTransactionsPage', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Housing' }));
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Rule' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add recurring rule' }));
     await waitFor(() =>
       expect(createRecurringTransactionMock).toHaveBeenCalledWith(
         'user-1',
@@ -175,7 +180,7 @@ describe('RecurringTransactionsPage', () => {
   it('opens the edit dialog with populated values and updates a rule', async () => {
     updateRecurringTransactionMock.mockResolvedValue(undefined);
     setup([rentRule]);
-    fireEvent.click(screen.getByLabelText('Edit recurring rule'));
+    chooseRowAction('Edit recurring rule');
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByDisplayValue('15000')).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
@@ -193,7 +198,7 @@ describe('RecurringTransactionsPage', () => {
     confirmMock.mockResolvedValue(true);
     deleteRecurringTransactionMock.mockResolvedValue(undefined);
     setup([rentRule]);
-    fireEvent.click(screen.getByLabelText('Delete recurring rule'));
+    chooseRowAction('Delete recurring rule');
     await waitFor(() => expect(deleteRecurringTransactionMock).toHaveBeenCalledWith('r1'));
     expect(notifySuccess).toHaveBeenCalledWith('Recurring rule deleted');
   });
@@ -201,7 +206,7 @@ describe('RecurringTransactionsPage', () => {
   it('does not delete when the confirmation is declined', async () => {
     confirmMock.mockResolvedValue(false);
     setup([rentRule]);
-    fireEvent.click(screen.getByLabelText('Delete recurring rule'));
+    chooseRowAction('Delete recurring rule');
     await waitFor(() => expect(confirmMock).toHaveBeenCalled());
     expect(deleteRecurringTransactionMock).not.toHaveBeenCalled();
   });
@@ -209,7 +214,7 @@ describe('RecurringTransactionsPage', () => {
   it('pauses an active rule', async () => {
     setRecurringTransactionActiveMock.mockResolvedValue(undefined);
     setup([rentRule]);
-    fireEvent.click(screen.getByLabelText('Pause recurring rule'));
+    chooseRowAction('Pause recurring rule');
     await waitFor(() =>
       expect(setRecurringTransactionActiveMock).toHaveBeenCalledWith('r1', false),
     );
@@ -225,7 +230,7 @@ describe('RecurringTransactionsPage', () => {
     setRecurringTransactionActiveMock.mockResolvedValue(undefined);
     setup([{ ...rentRule, isActive: false }]);
     expect(screen.getByText('Paused')).toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText('Resume recurring rule'));
+    chooseRowAction('Resume recurring rule');
     await waitFor(() =>
       expect(setRecurringTransactionActiveMock).toHaveBeenCalledWith('r1', true),
     );

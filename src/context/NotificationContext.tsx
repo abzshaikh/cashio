@@ -99,8 +99,8 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
           <Alert
             onClose={handleClose}
             severity={current.severity}
-            variant="filled"
-            sx={{ width: '100%' }}
+            variant="outlined"
+            sx={{ width: '100%', bgcolor: 'background.paper', boxShadow: '0 4px 16px rgba(16, 28, 23, 0.07)' }}
           >
             {current.message}
           </Alert>

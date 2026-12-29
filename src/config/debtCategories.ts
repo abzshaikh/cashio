@@ -9,12 +9,12 @@ import type { SvgIconComponent } from '@mui/icons-material';
 import type { DebtCategory } from '../types/debt';
 
 export const debtCategoryMeta: Record<DebtCategory, { label: string; icon: SvgIconComponent }> = {
-  personal_loan: { label: 'Personal Loan', icon: RequestQuoteOutlinedIcon },
-  student_loan: { label: 'Student Loan', icon: SchoolOutlinedIcon },
-  auto_loan: { label: 'Auto Loan', icon: DirectionsCarOutlinedIcon },
+  personal_loan: { label: 'Personal loan', icon: RequestQuoteOutlinedIcon },
+  student_loan: { label: 'Student loan', icon: SchoolOutlinedIcon },
+  auto_loan: { label: 'Auto loan', icon: DirectionsCarOutlinedIcon },
   mortgage: { label: 'Mortgage', icon: HomeOutlinedIcon },
-  medical_debt: { label: 'Medical Debt', icon: LocalHospitalOutlinedIcon },
-  borrowed_from_family: { label: 'Borrowed from Family/Friends', icon: GroupsOutlinedIcon },
+  medical_debt: { label: 'Medical debt', icon: LocalHospitalOutlinedIcon },
+  borrowed_from_family: { label: 'Borrowed from family/friends', icon: GroupsOutlinedIcon },
   other: { label: 'Other', icon: CategoryOutlinedIcon },
 };
 

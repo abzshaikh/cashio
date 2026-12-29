@@ -55,7 +55,7 @@ function renderDialog(props: Partial<Parameters<typeof QuickAddTransactionDialog
 describe('QuickAddTransactionDialog', () => {
   it('renders the title and defaults to the Expense type', () => {
     renderDialog();
-    expect(screen.getByRole('heading', { name: 'Quick Add' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Add transaction' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Expense' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByLabelText('Category')).toBeInTheDocument();
   });
@@ -71,7 +71,7 @@ describe('QuickAddTransactionDialog', () => {
     expect(screen.getByLabelText('Category')).toHaveTextContent('Other');
   });
 
-  it('falls back to blank/the first category when the saved default account or category was deleted', () => {
+  it('falls back to the first account and category when the saved defaults were deleted', () => {
     // 'acc-9'/'stale-slug' aren't in `accountOptions`/`expenseCategories`
     // above — same as a default saved in Settings for an account or
     // category that's since been deleted. Pre-filling the form with an id
@@ -79,8 +79,7 @@ describe('QuickAddTransactionDialog', () => {
     // select showing nothing selected and let a stale, invalid accountId
     // slip into the submitted transaction.
     renderDialog({ defaultAccountId: 'acc-9', defaultExpenseCategoryId: 'stale-slug' });
-    expect(screen.getByLabelText('Account')).not.toHaveTextContent('HDFC Bank');
-    expect(screen.getByLabelText('Account')).not.toHaveTextContent('Cash');
+    expect(screen.getByLabelText('Account')).toHaveTextContent('HDFC Bank');
     expect(screen.getByLabelText('Category')).toHaveTextContent('Other');
   });
 
@@ -88,7 +87,7 @@ describe('QuickAddTransactionDialog', () => {
     const { onSubmitExpense } = renderDialog({ defaultAccountId: 'acc-1', defaultExpenseCategoryId: 'food' });
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '250' } });
     fireEvent.change(screen.getByLabelText('Description (optional)'), { target: { value: 'Lunch' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add expense' }));
 
     await waitFor(() =>
       expect(onSubmitExpense).toHaveBeenCalledWith(
@@ -117,7 +116,7 @@ describe('QuickAddTransactionDialog', () => {
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
 
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '5000' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add income' }));
 
     await waitFor(() =>
       expect(onSubmitIncome).toHaveBeenCalledWith(
@@ -143,9 +142,9 @@ describe('QuickAddTransactionDialog', () => {
   });
 
   it('shows a validation error and does not submit without an account', async () => {
-    const { onSubmitExpense } = renderDialog();
+    const { onSubmitExpense } = renderDialog({ accountOptions: [] });
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '100' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add expense' }));
     await waitFor(() => expect(screen.getByText('Select an account')).toBeInTheDocument());
     expect(onSubmitExpense).not.toHaveBeenCalled();
   });
@@ -154,7 +153,7 @@ describe('QuickAddTransactionDialog', () => {
     const onSubmitExpense = vi.fn().mockRejectedValue(new Error('Network error'));
     renderDialog({ defaultAccountId: 'acc-1', onSubmitExpense });
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '100' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add expense' }));
     await waitFor(() => expect(screen.getByText('Network error')).toBeInTheDocument());
   });
 

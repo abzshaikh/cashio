@@ -1,12 +1,12 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Box from '@mui/material/Box';
-import Stack from '@mui/material/Stack';
-import Chip from '@mui/material/Chip';
-import Alert from '@mui/material/Alert';
-import AlertTitle from '@mui/material/AlertTitle';
 import Button from '@mui/material/Button';
 import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
+import Paper from '@mui/material/Paper';
+import Typography from '@mui/material/Typography';
+import { StatusLabel } from '../../components/common/StatusLabel';
+import { SummaryLine } from '../../components/common/SummaryLine';
 import { PageHeader } from '../../components/common/PageHeader';
 import { LoadingState } from '../../components/common/LoadingState';
 import { ErrorState } from '../../components/common/ErrorState';
@@ -77,14 +77,19 @@ export function InsightsPage() {
     reloadRecurring();
   };
 
+  const header = (meta?: ReactNode) => (
+    <PageHeader
+      title="Insights"
+      subtitle="What stands out this month in your spending, budgets and bills."
+      meta={meta}
+    />
+  );
+
   if (loadError) {
     return (
       <Box>
-        <PageHeader
-          title="Insights"
-          subtitle="Automatic, rule-based callouts about your spending, budgets, and bills."
-        />
-        <ErrorState description={loadError.message} onRetry={reloadAll} />
+        {header()}
+        <ErrorState error={loadError} onRetry={reloadAll} />
       </Box>
     );
   }
@@ -92,60 +97,73 @@ export function InsightsPage() {
   if (stillLoading) {
     return (
       <Box>
-        <PageHeader
-          title="Insights"
-          subtitle="Automatic, rule-based callouts about your spending, budgets, and bills."
-        />
-        <LoadingState message="Checking your finances for anything worth flagging…" />
+        {header()}
+        <LoadingState message="Loading insights" />
       </Box>
     );
   }
 
+  const severities = SEVERITY_ORDER.filter((severity) => severityCounts[severity] > 0);
+
   return (
     <Box>
-      <PageHeader
-        title="Insights"
-        subtitle="Automatic, rule-based callouts about your spending, budgets, and bills."
-      />
+      {header(
+        severities.length > 0 ? (
+          <SummaryLine
+            items={severities.map((severity) => ({
+              label: INSIGHT_SEVERITY_META[severity].label,
+              value: severityCounts[severity],
+            }))}
+          />
+        ) : undefined,
+      )}
 
-      {insights.length === 0 ? (
-        <EmptyState
-          icon={<TaskAltOutlinedIcon fontSize="inherit" />}
-          title="You're all caught up"
-          description="No insights need your attention right now — check back after your next few transactions."
-        />
-      ) : (
-        <Stack spacing={2}>
-          <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1 }}>
-            {SEVERITY_ORDER.filter((severity) => severityCounts[severity] > 0).map((severity) => (
-              <Chip
-                key={severity}
-                label={`${INSIGHT_SEVERITY_META[severity].label}: ${severityCounts[severity]}`}
-                color={INSIGHT_SEVERITY_META[severity].alertSeverity}
-                size="small"
-                variant="outlined"
-              />
-            ))}
-          </Stack>
-
-          {insights.map((insight) => (
-            <Alert
-              key={insight.id}
-              severity={INSIGHT_SEVERITY_META[insight.severity].alertSeverity}
-              action={
-                insight.actionPath && insight.actionLabel ? (
-                  <Button color="inherit" size="small" onClick={() => navigate(insight.actionPath!)}>
+      <Paper variant="outlined" sx={{ borderRadius: 1.5, overflow: 'hidden' }}>
+        {insights.length === 0 ? (
+          <EmptyState
+            icon={<TaskAltOutlinedIcon fontSize="inherit" />}
+            title="You’re all caught up"
+            description="Nothing needs attention. New insights appear as you record transactions."
+            actionLabel="View transactions"
+            onAction={() => navigate('/transactions')}
+          />
+        ) : (
+          <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+            {insights.map((insight) => (
+              <Box
+                component="li"
+                key={insight.id}
+                sx={{
+                  display: 'flex',
+                  flexDirection: { xs: 'column', sm: 'row' },
+                  alignItems: { xs: 'flex-start', sm: 'center' },
+                  gap: { xs: 1, sm: 3 },
+                  px: { xs: 2, sm: 3 },
+                  py: 2,
+                  '& + &': { borderTop: 1, borderColor: 'divider' },
+                }}
+              >
+                <Box sx={{ width: 88, flexShrink: 0 }}>
+                  <StatusLabel color={`${INSIGHT_SEVERITY_META[insight.severity].alertSeverity}.main`}>
+                    {INSIGHT_SEVERITY_META[insight.severity].label}
+                  </StatusLabel>
+                </Box>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography sx={{ fontWeight: 500 }}>{insight.title}</Typography>
+                  <Typography variant="body2" color="textSecondary" sx={{ maxWidth: '70ch' }}>
+                    {insight.description}
+                  </Typography>
+                </Box>
+                {insight.actionPath && insight.actionLabel && (
+                  <Button variant="outlined" onClick={() => navigate(insight.actionPath!)} sx={{ flexShrink: 0 }}>
                     {insight.actionLabel}
                   </Button>
-                ) : undefined
-              }
-            >
-              <AlertTitle>{insight.title}</AlertTitle>
-              {insight.description}
-            </Alert>
-          ))}
-        </Stack>
-      )}
+                )}
+              </Box>
+            ))}
+          </Box>
+        )}
+      </Paper>
     </Box>
   );
 }

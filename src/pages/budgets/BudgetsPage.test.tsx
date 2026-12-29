@@ -173,13 +173,13 @@ describe('BudgetsPage', () => {
 
   it('shows an error state when the subscription fails', () => {
     setup('error');
-    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.getByText('We couldn’t load this')).toBeInTheDocument();
   });
 
   it('opens the create dialog and creates a budget', async () => {
     createBudgetMock.mockResolvedValue('new-id');
     setup([]);
-    fireEvent.click(screen.getAllByRole('button', { name: /Add Budget/ })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /Add budget/ })[0]);
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Budget name'), {
       target: { value: 'Vacation fund' },
@@ -187,7 +187,7 @@ describe('BudgetsPage', () => {
     fireEvent.change(within(dialog).getByLabelText('Budget amount'), {
       target: { value: '15000' },
     });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Budget' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add budget' }));
     await waitFor(() =>
       expect(createBudgetMock).toHaveBeenCalledWith(
         'user-1',
@@ -204,7 +204,7 @@ describe('BudgetsPage', () => {
       defaultBudgetWarningThreshold: 70,
       defaultBudgetOverThreshold: 90,
     });
-    fireEvent.click(screen.getAllByRole('button', { name: /Add Budget/ })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /Add budget/ })[0]);
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByLabelText('Period')).toHaveTextContent('Weekly');
     fireEvent.change(within(dialog).getByLabelText('Budget name'), {
@@ -213,7 +213,7 @@ describe('BudgetsPage', () => {
     fireEvent.change(within(dialog).getByLabelText('Budget amount'), {
       target: { value: '5000' },
     });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Budget' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add budget' }));
     await waitFor(() =>
       expect(createBudgetMock).toHaveBeenCalledWith(
         'user-1',
@@ -226,7 +226,7 @@ describe('BudgetsPage', () => {
     updateBudgetMock.mockResolvedValue(undefined);
     setup([overallBudget]);
     fireEvent.click(screen.getByLabelText('Actions for Monthly essentials'));
-    fireEvent.click(screen.getByText('Edit'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit budget' }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByDisplayValue('Monthly essentials')).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
@@ -244,7 +244,7 @@ describe('BudgetsPage', () => {
     deleteBudgetMock.mockResolvedValue(undefined);
     setup([overallBudget]);
     fireEvent.click(screen.getByLabelText('Actions for Monthly essentials'));
-    fireEvent.click(screen.getByText('Delete'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete budget' }));
     await waitFor(() => expect(deleteBudgetMock).toHaveBeenCalledWith('b1'));
     expect(notifySuccess).toHaveBeenCalledWith('Budget deleted');
   });
@@ -253,14 +253,14 @@ describe('BudgetsPage', () => {
     confirmMock.mockResolvedValue(false);
     setup([overallBudget]);
     fireEvent.click(screen.getByLabelText('Actions for Monthly essentials'));
-    fireEvent.click(screen.getByText('Delete'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete budget' }));
     await waitFor(() => expect(confirmMock).toHaveBeenCalled());
     expect(deleteBudgetMock).not.toHaveBeenCalled();
   });
 
   it('shows an empty templates state when there are none', () => {
     setup([]);
-    expect(screen.getByText('No templates yet')).toBeInTheDocument();
+    expect(screen.getByText(/^No templates yet/)).toBeInTheDocument();
   });
 
   it('opens the create dialog pre-filled when a template is used', () => {
@@ -300,7 +300,7 @@ describe('BudgetsPage', () => {
 
   it('shows a "not enough history" suggestions state with no trailing expense data', () => {
     setup([]);
-    expect(screen.getByText('Not enough history yet')).toBeInTheDocument();
+    expect(screen.getByText(/^Not enough history yet/)).toBeInTheDocument();
   });
 
   it('opens the create dialog pre-filled from the overall suggestion', () => {
@@ -326,7 +326,7 @@ describe('BudgetsPage', () => {
       },
     ];
     setup([]);
-    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create budget for the whole month' }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByDisplayValue('300')).toBeInTheDocument();
   });

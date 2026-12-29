@@ -2,6 +2,7 @@ import { Controller, type Control, type FieldValues, type Path } from 'react-hoo
 import Autocomplete from '@mui/material/Autocomplete';
 import TextField from '@mui/material/TextField';
 import Chip from '@mui/material/Chip';
+import { TagSwatch } from '../TagLabel';
 import type { TagColor } from '../../../types/tag';
 
 export interface FormTagOption {
@@ -56,14 +57,22 @@ export function FormTagsInput<T extends FieldValues>({ name, control, label, opt
             renderValue={(value, getItemProps) =>
               value.map((option, index) => {
                 const { key, ...itemProps } = getItemProps({ index });
-                return <Chip key={key} label={option.label} size="small" color={option.color} {...itemProps} />;
+                return (
+                  <Chip
+                    key={key}
+                    icon={<TagSwatch color={option.color} />}
+                    label={option.label}
+                    size="small"
+                    sx={{ '& .MuiChip-icon': { ml: 1, mr: 0 } }}
+                    {...itemProps}
+                  />
+                );
               })
             }
             renderInput={(params) => (
               <TextField
                 {...params}
                 label={label}
-                placeholder={selectedOptions.length === 0 ? 'Select tags' : undefined}
                 onBlur={field.onBlur}
                 error={Boolean(fieldState.error)}
                 helperText={fieldState.error?.message}

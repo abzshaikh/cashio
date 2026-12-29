@@ -80,6 +80,10 @@ function setup() {
   render(<NetWorthPage />);
 }
 
+function openTab(name: string) {
+  fireEvent.click(screen.getByRole('tab', { name }));
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   mockAccounts = [];
@@ -93,7 +97,7 @@ describe('NetWorthPage', () => {
   it('shows a loading state while accounts are still loading', () => {
     mockAccounts = null;
     setup();
-    expect(screen.getByText('Loading net worth…')).toBeInTheDocument();
+    expect(screen.getByText('Loading net worth')).toBeInTheDocument();
   });
 
   it('computes and shows total assets, liabilities, and net worth', () => {
@@ -155,7 +159,7 @@ describe('NetWorthPage', () => {
     // Every total below is deliberately distinct from any individual
     // line item so it can't collide with a breakdown chart's or a
     // section list's own row for the same amount.
-    expect(screen.getByText('Total Assets')).toBeInTheDocument();
+    expect(screen.getByText('Total assets')).toBeInTheDocument();
     expect(screen.getByText('₹5,01,000')).toBeInTheDocument();
     expect(screen.getByText('₹3,00,000')).toBeInTheDocument();
     expect(screen.getByText('₹2,01,000')).toBeInTheDocument();
@@ -163,20 +167,23 @@ describe('NetWorthPage', () => {
 
   it('shows an empty assets/liabilities state with nothing tracked', () => {
     setup();
+    openTab('Other assets');
     expect(screen.getByText('No other assets yet')).toBeInTheDocument();
+    openTab('Other liabilities');
     expect(screen.getByText('No other liabilities yet')).toBeInTheDocument();
   });
 
   it('adds a new asset', async () => {
     createAssetMock.mockResolvedValue('new-asset-id');
     setup();
+    openTab('Other assets');
     // Both the section header's button and the empty state's own action
     // button share the label "Add Asset" while the list is empty.
-    fireEvent.click(screen.getAllByRole('button', { name: 'Add Asset' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add asset' })[0]);
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Label'), { target: { value: 'Car' } });
     fireEvent.change(within(dialog).getByLabelText('Current value'), { target: { value: '20000' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Asset' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add asset' }));
     await waitFor(() =>
       expect(createAssetMock).toHaveBeenCalledWith(
         'user-1',
@@ -202,7 +209,9 @@ describe('NetWorthPage', () => {
     confirmMock.mockResolvedValue(true);
     deleteAssetMock.mockResolvedValue(undefined);
     setup();
-    fireEvent.click(screen.getByLabelText('Delete asset House'));
+    openTab('Other assets');
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for House' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete asset' }));
     await waitFor(() => expect(deleteAssetMock).toHaveBeenCalledWith('as1'));
     expect(notifySuccess).toHaveBeenCalledWith('Asset deleted');
   });
@@ -210,11 +219,12 @@ describe('NetWorthPage', () => {
   it('adds a new liability', async () => {
     createLiabilityMock.mockResolvedValue('new-liability-id');
     setup();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Add Liability' })[0]);
+    openTab('Other liabilities');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add liability' })[0]);
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Label'), { target: { value: 'IOU' } });
     fireEvent.change(within(dialog).getByLabelText('Amount owed'), { target: { value: '500' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Liability' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add liability' }));
     await waitFor(() =>
       expect(createLiabilityMock).toHaveBeenCalledWith(
         'user-1',

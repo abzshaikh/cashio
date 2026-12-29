@@ -5019,3 +5019,67 @@ own authenticated terminal — this environment has no GitHub credentials
 and, per the standing rule against handling credentials, none were
 requested. The live site at `coinlo.netlify.app` won't reflect any of this
 work until that push happens and Netlify rebuilds.
+
+## Post-Phase-42 — Full Redesign
+
+**Asked for:** redesign the whole site from scratch, following the
+vectorlab-ux-skills set. Decisions made by the user: Stripe-like look, deep
+green brand colour, a public landing page, short and precise wording.
+
+**What changed**
+
+- **Design system.** `src/theme/theme.ts` rewritten: one accent (deep green),
+  one typeface (Host Grotesk, self-hosted in `public/fonts/`), three weights,
+  one spacing/radius/motion scale, separate light and dark palettes. Chart
+  colours pass the colour-blindness and contrast checks in both modes.
+  `.ux-profile.md` records the rules for future work.
+- **Layout.** Fixed sidebar from 768px, top bar with a menu below it. "Add
+  transaction" lives in the sidebar/top bar; the floating button that covered
+  figures is gone. Tables become two-line rows below 1200px.
+- **Pages.** All 17 signed-in pages, sign in, register and reset password
+  rebuilt. New public landing page at `/` for signed-out visitors
+  (`src/pages/landing/LandingPage.tsx`); signed-in users still get the
+  dashboard there.
+- **Forms.** Every add/edit form opens in a panel from the right
+  (`components/common/SlideOver.tsx`). Errors appear after leaving a field,
+  not while typing. New entries start with an account chosen (saved default,
+  then last used, then first). Unfinished new entries are kept on the device
+  for 30 days, per user, and cleared at sign-out (`utils/localMemory.ts`).
+- **Settings.** Split into Profile, Preferences, Notifications, Categories and
+  Tags, each with its own link. Categories are renamed in place. Notification
+  switches save as they're flipped.
+- **Wording.** Buttons name the action and the thing. Delete confirmations
+  name the exact record and start on Cancel. Raw Firebase errors are never
+  shown; "Copy error details" copies them for support.
+- **Brand assets** regenerated in green; `index.html` gained structured data
+  and a font preload; sitemap now leads with `/`.
+
+**Behaviour changes to know about**
+
+- Register no longer asks for the password twice (it has a show/hide button).
+- The Transactions filters sit behind one Filters button, with a chip for
+  each active filter.
+- Removed: `CategoryFormDialog`, `SubcategoryFormDialog`, `QuickAddFab`
+  (now `QuickAddButton`) and the unused `ComingSoonPage`, with their tests.
+- No data model, security rule or dependency changes.
+
+**Bugs found and fixed on the way**
+
+- "Choose file" (receipts, CSV import) couldn't be opened from the keyboard.
+- Settings had a button nested inside a button (invalid HTML).
+- Chart axes showed amounts 100 times too large (minor units).
+- The dashboard budget test failed on the last days of a month.
+
+**Verified:** `tsc -b` clean; `oxlint` no errors; `npm run build` clean;
+`vitest` 1145/1145. In a browser with sample data (Firebase replaced by an
+in-memory stand-in): no sideways scrolling on any page at 375, 768, 1024,
+1280 and 1920px; axe scan of every main page and 84 open states in light and
+dark, with only a best-practice note left on open popup menus; keyboard focus
+trap, focus return and zero-shift rename checked.
+
+**Not verified:** against the real Firebase project, in Safari or Firefox, or
+on a physical phone. With a mouse on wide screens, buttons are 36 to 40px
+rather than the 44px used on touch screens, on purpose, to keep tables dense.
+
+**Needs the user:** `git push origin main`, after checking it locally (see
+`TESTING_CHECKLIST.md`).

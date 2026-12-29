@@ -2,17 +2,16 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Chip from '@mui/material/Chip';
-import IconButton from '@mui/material/IconButton';
-import Stack from '@mui/material/Stack';
-import Tooltip from '@mui/material/Tooltip';
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import PauseCircleOutlineOutlinedIcon from '@mui/icons-material/PauseCircleOutlineOutlined';
 import PlayCircleOutlineOutlinedIcon from '@mui/icons-material/PlayCircleOutlineOutlined';
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
-import AutorenewOutlinedIcon from '@mui/icons-material/AutorenewOutlined';
+import Paper from '@mui/material/Paper';
+import { NarrowRow } from '../../components/common/NarrowRow';
+import { RowMenu } from '../../components/common/RowMenu';
+import { SearchField } from '../../components/common/SearchField';
 import { PageHeader } from '../../components/common/PageHeader';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
@@ -40,6 +39,7 @@ import { toMajorUnits } from '../../utils/money';
 import type { RecurringTransactionFormValues } from '../../schemas/recurringTransactionSchemas';
 import type { Account } from '../../types/account';
 import type { RecurringTransaction } from '../../types/recurringTransaction';
+import { getActionErrorMessage } from '../../utils/errorMessages';
 
 export function RecurringTransactionsPage() {
   const { user } = useAuth();
@@ -53,6 +53,7 @@ export function RecurringTransactionsPage() {
   const [loadError, setLoadError] = useState<Error | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
+  const [query, setQuery] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingRule, setEditingRule] = useState<RecurringTransaction | null>(null);
 
@@ -115,10 +116,9 @@ export function RecurringTransactionsPage() {
 
   const handleDelete = async (rule: RecurringTransaction) => {
     const confirmed = await confirm({
-      title: 'Delete recurring rule?',
-      message:
-        'This stops future transactions from being generated. Transactions already created from it are not affected.',
-      confirmLabel: 'Delete',
+      title: `Delete recurring rule “${getName(rule)}”?`,
+      message: 'No more transactions are added from it. Ones already added stay in your history.',
+      confirmLabel: 'Delete recurring rule',
       destructive: true,
     });
     if (!confirmed) return;
@@ -126,7 +126,7 @@ export function RecurringTransactionsPage() {
       await deleteRecurringTransaction(rule.id);
       success('Recurring rule deleted');
     } catch (error) {
-      notifyError(error instanceof Error ? error.message : 'Failed to delete recurring rule.');
+      notifyError(getActionErrorMessage(error, 'We couldn’t delete recurring rule. Check your connection and try again.'));
     }
   };
 
@@ -135,7 +135,7 @@ export function RecurringTransactionsPage() {
       await setRecurringTransactionActive(rule.id, !rule.isActive);
       success(rule.isActive ? 'Recurring rule paused' : 'Recurring rule resumed');
     } catch (error) {
-      notifyError(error instanceof Error ? error.message : 'Failed to update recurring rule.');
+      notifyError(getActionErrorMessage(error, 'We couldn’t update recurring rule. Check your connection and try again.'));
     }
   };
 
@@ -159,47 +159,75 @@ export function RecurringTransactionsPage() {
       }
     : undefined;
 
+  const getCategory = (row: RecurringTransaction): string => {
+    if (row.type === 'income') return incomeCategoryMeta[row.category]?.label ?? row.category;
+    const category = getCategoryLabel(categories ?? [], row.category);
+    if (!row.subcategory) return category;
+    return `${category} · ${getSubcategoryLabel(categories ?? [], row.category, row.subcategory)}`;
+  };
+  const getName = (row: RecurringTransaction): string =>
+    (row.type === 'income' ? row.source : row.merchant) || row.description || getCategory(row);
+  const getFrequency = (row: RecurringTransaction): string =>
+    recurringFrequencyMeta[row.frequency]?.label ?? row.frequency;
+
+  const renderAmount = (row: RecurringTransaction) => (
+    <Box
+      component="span"
+      sx={{ fontWeight: 600, whiteSpace: 'nowrap', color: row.type === 'income' ? 'success.main' : 'text.primary' }}
+    >
+      <CurrencyText
+        amount={getBalanceEffect(row.type, row.amount)}
+        currency={accountsById[row.accountId]?.currency}
+        signDisplay="exceptZero"
+      />
+    </Box>
+  );
+
+  const renderMenu = (row: RecurringTransaction) => (
+    <RowMenu
+      label={`Actions for ${getName(row)}`}
+      items={[
+        {
+          label: row.isActive ? 'Pause recurring rule' : 'Resume recurring rule',
+          icon: row.isActive ? PauseCircleOutlineOutlinedIcon : PlayCircleOutlineOutlinedIcon,
+          onSelect: () => handleToggleActive(row),
+        },
+        { label: 'Edit recurring rule', icon: EditOutlinedIcon, onSelect: () => openEditDialog(row) },
+        {
+          label: 'Delete recurring rule',
+          icon: DeleteOutlineOutlinedIcon,
+          onSelect: () => handleDelete(row),
+          destructive: true,
+        },
+      ]}
+    />
+  );
+
   const columns: DataTableColumn<RecurringTransaction>[] = [
+    {
+      id: 'name',
+      header: 'Details',
+      primary: true,
+      render: getName,
+      secondary: (row) => (getCategory(row) === getName(row) ? null : getCategory(row)),
+    },
     {
       id: 'type',
       header: 'Type',
-      render: (row) => (
-        <Chip
-          label={row.type === 'income' ? 'Income' : 'Expense'}
-          size="small"
-          color={row.type === 'income' ? 'success' : 'error'}
-          variant="outlined"
-        />
-      ),
-    },
-    {
-      id: 'category',
-      header: 'Category',
       render: (row) => {
-        if (row.type === 'income') return incomeCategoryMeta[row.category]?.label ?? row.category;
-        const label = `${getCategoryLabel(categories ?? [], row.category)}${
-          row.subcategory
-            ? ` → ${getSubcategoryLabel(categories ?? [], row.category, row.subcategory)}`
-            : ''
-        }`;
-        if (!row.isSubscription) return label;
-        return (
-          <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-            <span>{label}</span>
-            <Chip label="Subscription" size="small" color="info" variant="outlined" />
-          </Stack>
-        );
+        if (row.type === 'income') return 'Income';
+        return row.isSubscription ? 'Subscription' : 'Expense';
       },
     },
+    { id: 'account', header: 'Account', render: (row) => accountsById[row.accountId]?.name ?? 'Deleted account' },
+    { id: 'frequency', header: 'Repeats', render: getFrequency },
     {
-      id: 'account',
-      header: 'Account',
-      render: (row) => accountsById[row.accountId]?.name ?? '—',
-    },
-    {
-      id: 'payee',
-      header: 'Merchant / Source',
-      render: (row) => (row.type === 'income' ? row.source : row.merchant) || '—',
+      id: 'nextOccurrence',
+      header: 'Next due',
+      accessor: (row) => row.nextOccurrence,
+      sortable: true,
+      noWrap: true,
+      render: (row) => (row.isActive ? formatDate(row.nextOccurrence) : 'Paused'),
     },
     {
       id: 'amount',
@@ -207,74 +235,23 @@ export function RecurringTransactionsPage() {
       align: 'right',
       accessor: (row) => row.amount,
       sortable: true,
-      render: (row) => (
-        <CurrencyText
-          amount={getBalanceEffect(row.type, row.amount)}
-          currency={accountsById[row.accountId]?.currency}
-          signDisplay="exceptZero"
-          colorBySign
-          sx={{ fontWeight: 600 }}
-        />
-      ),
+      render: renderAmount,
     },
-    {
-      id: 'frequency',
-      header: 'Frequency',
-      render: (row) => recurringFrequencyMeta[row.frequency]?.label ?? row.frequency,
-    },
-    {
-      id: 'nextOccurrence',
-      header: 'Next due',
-      accessor: (row) => row.nextOccurrence,
-      sortable: true,
-      render: (row) =>
-        row.isActive ? formatDate(row.nextOccurrence) : <Chip label="Paused" size="small" />,
-    },
-    {
-      id: 'actions',
-      header: '',
-      align: 'right',
-      render: (row) => (
-        <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end' }}>
-          <Tooltip title={row.isActive ? 'Pause' : 'Resume'}>
-            <IconButton
-              size="small"
-              aria-label={row.isActive ? 'Pause recurring rule' : 'Resume recurring rule'}
-              onClick={() => handleToggleActive(row)}
-            >
-              {row.isActive ? (
-                <PauseCircleOutlineOutlinedIcon fontSize="small" />
-              ) : (
-                <PlayCircleOutlineOutlinedIcon fontSize="small" />
-              )}
-            </IconButton>
-          </Tooltip>
-          <IconButton
-            size="small"
-            aria-label="Edit recurring rule"
-            onClick={() => openEditDialog(row)}
-          >
-            <EditOutlinedIcon fontSize="small" />
-          </IconButton>
-          <IconButton
-            size="small"
-            aria-label="Delete recurring rule"
-            onClick={() => handleDelete(row)}
-          >
-            <DeleteOutlineOutlinedIcon fontSize="small" />
-          </IconButton>
-        </Stack>
-      ),
-    },
+    { id: 'actions', header: '', align: 'right', width: 72, render: renderMenu },
   ];
 
   const noAccountsYet = accounts !== null && accounts.length === 0;
+  const needle = query.trim().toLowerCase();
+  const visibleRules = (rules ?? []).filter((row) =>
+    `${getName(row)} ${getCategory(row)} ${row.description} ${row.notes}`.toLowerCase().includes(needle),
+  );
+  const hasRules = (rules?.length ?? 0) > 0;
 
   return (
     <Box>
       <PageHeader
-        title="Recurring Transactions"
-        subtitle="Automate income and expenses that repeat on a schedule — salary, rent, subscriptions, and more."
+        title="Recurring"
+        subtitle="Income and expenses that repeat, added for you as they fall due."
         actions={
           <Button
             variant="contained"
@@ -282,44 +259,58 @@ export function RecurringTransactionsPage() {
             onClick={openCreateDialog}
             disabled={noAccountsYet}
           >
-            Add Recurring Rule
+            Add recurring rule
           </Button>
         }
       />
 
-      {loadError && (
-        <ErrorState description={loadError.message} onRetry={() => setReloadKey((k) => k + 1)} />
-      )}
+      {loadError && <ErrorState error={loadError} onRetry={() => setReloadKey((k) => k + 1)} />}
 
       {!loadError && noAccountsYet && (
-        <EmptyState
-          icon={<AccountBalanceWalletOutlinedIcon fontSize="inherit" />}
-          title="Add an account first"
-          description="A recurring rule needs an account to post its generated transactions to."
-          actionLabel="Add Account"
-          onAction={() => navigate('/accounts')}
-        />
+        <Paper variant="outlined" sx={{ borderRadius: 1.5 }}>
+          <EmptyState
+            icon={<AccountBalanceWalletOutlinedIcon fontSize="inherit" />}
+            title="Add an account first"
+            description="A recurring rule needs an account to post its transactions to."
+            actionLabel="Add account"
+            onAction={() => navigate('/accounts')}
+          />
+        </Paper>
       )}
 
       {!loadError && !noAccountsYet && (
-        <DataTable
-          columns={columns}
-          rows={rules ?? []}
-          getRowId={(row) => row.id}
-          loading={rules === null || accounts === null}
-          emptyTitle="No recurring rules yet"
-          emptyDescription="Add a rule for anything that repeats — salary, rent, a subscription — and matching transactions will be generated automatically when they're due."
-        />
-      )}
-
-      {!loadError && !noAccountsYet && (rules?.length ?? 0) > 0 && (
-        <Stack direction="row" spacing={1} sx={{ mt: 2, color: 'text.secondary' }}>
-          <AutorenewOutlinedIcon fontSize="small" />
-          <Box sx={{ fontSize: 'body2.fontSize' }}>
-            Due transactions are generated automatically whenever you open the app — no need to
-            visit this page for them to arrive.
+        <>
+          <Box sx={{ mb: 2 }}>
+            <SearchField label="Search recurring rules" value={query} onChange={setQuery} />
           </Box>
-        </Stack>
+          <DataTable
+            columns={columns}
+            rows={visibleRules}
+            getRowId={(row) => row.id}
+            loading={rules === null || accounts === null}
+            loadingMessage="Loading recurring rules"
+            onRowClick={openEditDialog}
+            defaultSort={{ columnId: 'nextOccurrence', order: 'asc' }}
+            renderNarrowRow={(row) => (
+              <NarrowRow
+                title={getName(row)}
+                detail={`${getFrequency(row)} · ${accountsById[row.accountId]?.name ?? 'Deleted account'}`}
+                value={renderAmount(row)}
+                valueDetail={row.isActive ? formatDate(row.nextOccurrence) : 'Paused'}
+                onOpen={() => openEditDialog(row)}
+                menu={renderMenu(row)}
+              />
+            )}
+            emptyTitle={hasRules ? `No recurring rules match “${query.trim()}”` : 'No recurring rules yet'}
+            emptyDescription={
+              hasRules
+                ? 'Try a different word, or clear the search to see everything.'
+                : 'Add your salary, rent or a bill once, and stop typing it in every month.'
+            }
+            emptyActionLabel={hasRules ? 'Clear search' : 'Add recurring rule'}
+            onEmptyAction={hasRules ? () => setQuery('') : openCreateDialog}
+          />
+        </>
       )}
 
       <RecurringTransactionFormDialog

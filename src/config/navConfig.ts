@@ -14,26 +14,61 @@ import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
 import TrendingUpOutlinedIcon from '@mui/icons-material/TrendingUpOutlined';
 import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
-import type { NavItem } from '../types/nav';
+import type { NavGroup, NavItem } from '../types/nav';
 
 /**
- * Primary navigation, built incrementally phase by phase.
+ * Primary navigation, grouped by what someone came to do: see where things
+ * stand, plan ahead, look back, or find a record.
  */
-export const navItems: NavItem[] = [
-  { label: 'Dashboard', path: '/', icon: DashboardOutlinedIcon },
-  { label: 'Transactions', path: '/transactions', icon: ReceiptLongOutlinedIcon },
-  { label: 'Recurring', path: '/recurring', icon: AutorenewOutlinedIcon },
-  { label: 'Subscriptions', path: '/subscriptions', icon: SubscriptionsOutlinedIcon },
-  { label: 'Accounts', path: '/accounts', icon: AccountBalanceWalletOutlinedIcon },
-  { label: 'Budgets', path: '/budgets', icon: PieChartOutlineOutlinedIcon },
-  { label: 'Goals', path: '/goals', icon: FlagOutlinedIcon },
-  { label: 'Debts', path: '/debts', icon: RequestQuoteOutlinedIcon },
-  { label: 'Receipts', path: '/receipts', icon: ReceiptOutlinedIcon },
-  { label: 'Reports', path: '/reports', icon: AssessmentOutlinedIcon },
-  { label: 'Monthly Summary', path: '/monthly-summary', icon: CalendarMonthOutlinedIcon },
-  { label: 'Yearly Summary', path: '/yearly-summary', icon: EventNoteOutlinedIcon },
-  { label: 'Insights', path: '/insights', icon: InsightsOutlinedIcon },
-  { label: 'Net Worth', path: '/net-worth', icon: TrendingUpOutlinedIcon },
-  { label: 'Audit Log', path: '/audit-log', icon: HistoryOutlinedIcon },
-  { label: 'Settings', path: '/settings', icon: SettingsOutlinedIcon },
+export const navGroups: NavGroup[] = [
+  {
+    items: [
+      { label: 'Dashboard', path: '/', icon: DashboardOutlinedIcon },
+      { label: 'Transactions', path: '/transactions', icon: ReceiptLongOutlinedIcon },
+      { label: 'Accounts', path: '/accounts', icon: AccountBalanceWalletOutlinedIcon },
+      { label: 'Net worth', path: '/net-worth', icon: TrendingUpOutlinedIcon },
+    ],
+  },
+  {
+    label: 'Plan',
+    items: [
+      { label: 'Budgets', path: '/budgets', icon: PieChartOutlineOutlinedIcon },
+      { label: 'Goals', path: '/goals', icon: FlagOutlinedIcon },
+      { label: 'Debts', path: '/debts', icon: RequestQuoteOutlinedIcon },
+      { label: 'Recurring', path: '/recurring', icon: AutorenewOutlinedIcon },
+      { label: 'Subscriptions', path: '/subscriptions', icon: SubscriptionsOutlinedIcon },
+    ],
+  },
+  {
+    label: 'Review',
+    items: [
+      { label: 'Insights', path: '/insights', icon: InsightsOutlinedIcon },
+      { label: 'Reports', path: '/reports', icon: AssessmentOutlinedIcon },
+      { label: 'Monthly summary', path: '/monthly-summary', icon: CalendarMonthOutlinedIcon },
+      { label: 'Yearly summary', path: '/yearly-summary', icon: EventNoteOutlinedIcon },
+    ],
+  },
+  {
+    label: 'Records',
+    items: [
+      { label: 'Receipts', path: '/receipts', icon: ReceiptOutlinedIcon },
+      { label: 'Audit log', path: '/audit-log', icon: HistoryOutlinedIcon },
+    ],
+  },
 ];
+
+/** Sits on its own at the foot of the sidebar. */
+export const settingsNavItem: NavItem = { label: 'Settings', path: '/settings', icon: SettingsOutlinedIcon };
+
+const allNavItems: NavItem[] = [...navGroups.flatMap((group) => group.items), settingsNavItem];
+
+export function isNavItemActive(item: NavItem, pathname: string): boolean {
+  return item.path === '/' ? pathname === '/' : pathname.startsWith(item.path);
+}
+
+/** The page name for a route, for the browser tab. */
+export function getPageLabel(pathname: string): string | null {
+  // Reached from Transactions rather than the sidebar.
+  if (pathname.startsWith('/import')) return 'Import transactions';
+  return allNavItems.find((item) => isNavItemActive(item, pathname))?.label ?? null;
+}

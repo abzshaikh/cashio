@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { screen, fireEvent } from '@testing-library/react';
+import { renderWithProviders as render } from '../../test/renderWithProviders';
 import { DataTable, type DataTableColumn } from './DataTable';
 
 interface Row {

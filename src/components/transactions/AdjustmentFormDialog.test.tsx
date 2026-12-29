@@ -43,7 +43,7 @@ describe('AdjustmentFormDialog', () => {
         onSubmit={vi.fn()}
       />,
     );
-    expect(screen.getByRole('heading', { name: 'Add Adjustment' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Add adjustment' })).toBeInTheDocument();
   });
 
   it('renders the edit title and populates initial values', () => {
@@ -68,7 +68,7 @@ describe('AdjustmentFormDialog', () => {
         onSubmit={vi.fn()}
       />,
     );
-    expect(screen.getByRole('heading', { name: 'Edit Adjustment' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Edit adjustment' })).toBeInTheDocument();
     expect(screen.getByDisplayValue('100')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Reconciled cash count')).toBeInTheDocument();
   });
@@ -79,7 +79,7 @@ describe('AdjustmentFormDialog', () => {
       <AdjustmentFormDialog
         open
         mode="create"
-        accountOptions={accountOptions}
+        accountOptions={[]}
         tags={tags}
         onClose={vi.fn()}
         onSubmit={onSubmit}
@@ -87,7 +87,7 @@ describe('AdjustmentFormDialog', () => {
     );
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '100' } });
     fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Cash count' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Adjustment' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add adjustment' }));
     await waitFor(() => expect(screen.getByText('Select an account')).toBeInTheDocument());
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -107,7 +107,7 @@ describe('AdjustmentFormDialog', () => {
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '100' } });
     fireEvent.mouseDown(screen.getByLabelText('Account'));
     fireEvent.click(screen.getByRole('option', { name: 'HDFC Bank' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add Adjustment' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add adjustment' }));
     await waitFor(() =>
       expect(screen.getByText('Enter a reason for this adjustment')).toBeInTheDocument(),
     );
@@ -133,7 +133,7 @@ describe('AdjustmentFormDialog', () => {
     });
     fireEvent.mouseDown(screen.getByLabelText('Account'));
     fireEvent.click(screen.getByRole('option', { name: 'HDFC Bank' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add Adjustment' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add adjustment' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -166,7 +166,7 @@ describe('AdjustmentFormDialog', () => {
     fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Bank fee correction' } });
     fireEvent.mouseDown(screen.getByLabelText('Account'));
     fireEvent.click(screen.getByRole('option', { name: 'Cash' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add Adjustment' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add adjustment' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ direction: 'decrease' })),
     );
@@ -188,7 +188,7 @@ describe('AdjustmentFormDialog', () => {
     fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Cash count' } });
     fireEvent.mouseDown(screen.getByLabelText('Account'));
     fireEvent.click(screen.getByRole('option', { name: 'Cash' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add Adjustment' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add adjustment' }));
     await waitFor(() => expect(screen.getByText('Network error')).toBeInTheDocument());
   });
 
@@ -215,7 +215,7 @@ describe('AdjustmentFormDialog', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Vacation' }));
     expect(screen.getByText('Vacation')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add Adjustment' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add adjustment' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ tags: ['vacation'] })),
     );

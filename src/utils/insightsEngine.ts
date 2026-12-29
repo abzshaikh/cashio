@@ -78,10 +78,10 @@ export function getBudgetInsights(
         id: `budget-over-${budget.id}`,
         severity: 'critical',
         title: `${budget.name} is over budget`,
-        description: `You've spent ${formatCurrency(actual, { currency })} of your ${formatCurrency(
+        description: `You’ve spent ${formatCurrency(actual, { currency })} of your ${formatCurrency(
           total,
           { currency },
-        )} "${budget.name}" budget — ${formatCurrency(actual - total, { currency })} over.`,
+        )} “${budget.name}” budget, ${formatCurrency(actual - total, { currency })} over.`,
         actionLabel: 'View budgets',
         actionPath: '/budgets',
       });
@@ -90,7 +90,7 @@ export function getBudgetInsights(
         id: `budget-near-${budget.id}`,
         severity: 'warning',
         title: `${budget.name} is close to its limit`,
-        description: `You've used ${formatPercent(percentSpent)} of your "${budget.name}" budget.`,
+        description: `You’ve used ${formatPercent(percentSpent)} of your “${budget.name}” budget.`,
         actionLabel: 'View budgets',
         actionPath: '/budgets',
       });
@@ -141,7 +141,7 @@ export function getCategorySpendSpikeInsights(
       id: `category-spike-${entry.categoryId}`,
       severity: 'warning',
       title: `${label} spending is up`,
-      description: `You've spent ${formatCurrency(entry.amount, { currency })} on ${label} this month — ${changePercent.toFixed(
+      description: `You’ve spent ${formatCurrency(entry.amount, { currency })} on ${label} this month, ${changePercent.toFixed(
         0,
       )}% above your 3-month average of ${formatCurrency(average, { currency })}.`,
       actionLabel: 'View transactions',
@@ -189,7 +189,7 @@ export function getSavingsRateInsight(totals: PeriodTotals, currency = 'INR'): I
       id: 'savings-rate-great',
       severity: 'positive',
       title: 'Great savings rate this month',
-      description: `You saved ${formatPercent(rate)} of your income this month — keep it up.`,
+      description: `You saved ${formatPercent(rate)} of your income this month. Keep it up.`,
     };
   }
   return null;
@@ -330,7 +330,7 @@ export function getSubscriptionShareInsight(
     title: 'Subscriptions are a notable expense',
     description: `Your ${activeCount} active subscription${
       activeCount === 1 ? '' : 's'
-    } cost about ${formatCurrency(monthlyTotal, { currency })}/month — ${formatPercent(
+    } cost about ${formatCurrency(monthlyTotal, { currency })}/month, ${formatPercent(
       share,
     )} of this month's income.`,
     actionLabel: 'View subscriptions',

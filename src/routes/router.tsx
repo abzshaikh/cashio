@@ -84,7 +84,7 @@ const NotFoundPage = lazy(() =>
 );
 
 function withSuspense(node: ReactNode) {
-  return <Suspense fallback={<LoadingState message="Loading…" />}>{node}</Suspense>;
+  return <Suspense fallback={<LoadingState shape="blank" />}>{node}</Suspense>;
 }
 
 export const router = createBrowserRouter([

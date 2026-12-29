@@ -108,24 +108,27 @@ above); Netlify's UI just needs its own copy since it can't read `.env`.
 
 ### Branding and SEO
 
-The app is branded as "Coinlo" (see `src/components/common/CoinloMark.tsx`
-for the logo mark, and `scripts/generate-brand-assets.mjs` for how the
-favicon/social-preview PNGs were generated from it) and `index.html` carries
-a description, Open Graph/Twitter card tags, and a canonical URL pointing
-at the Netlify domain; `public/robots.txt` and `public/sitemap.xml` list
-the three pages a logged-out visitor can actually reach (`/login`,
-`/register`, and `/`, which redirects to `/login`).
+The app is branded as "Coinlo". The mark is `src/components/common/CoinloMark.tsx`,
+and `scripts/generate-brand-assets.mjs` generates the favicons and social
+preview from it. `index.html` carries the description, Open Graph/Twitter
+tags, structured data and a canonical URL pointing at the Netlify domain.
 
-Worth being upfront about: this is a client-rendered, login-gated app —
-everything past the login screen requires a real account, so there's
-essentially no public content for Google to index or rank on competitive
-terms. The tags above make what *is* public (the login/register screens,
-and how a shared link previews on social platforms) as clean as they can
-be, but they won't make an authenticated personal-finance tool rank the
-way a public marketing site or blog would. A dedicated public landing page
-describing the product (rather than an immediate redirect to `/login`)
-would do more for organic search than any further meta-tag work, if that's
-ever wanted.
+A signed-out visitor at `/` gets a public landing page
+(`src/pages/landing/LandingPage.tsx`); a signed-in one gets the dashboard.
+`public/robots.txt` and `public/sitemap.xml` list the pages anyone can reach:
+`/`, `/login` and `/register`. Everything else needs an account, so it isn't
+indexable. The landing page is rendered in the browser, which Google handles
+but some other crawlers and link previews don't.
+
+### Design system
+
+- `.ux-profile.md` records the look, voice, accessibility target and ban list.
+- `src/theme/theme.ts` holds every colour, size, radius and duration, for
+  light and dark. Change them there, not in components.
+- The typeface is Host Grotesk, self-hosted in `public/fonts/` with its licence.
+- Add, edit and detail forms open in `components/common/SlideOver.tsx`; lists
+  use `DataTable` or `RecordList`. Unfinished new entries are kept on the
+  device (`utils/localMemory.ts`) and cleared when the user signs out.
 
 ## Project structure
 

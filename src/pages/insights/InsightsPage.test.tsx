@@ -163,23 +163,24 @@ beforeEach(() => {
 describe('InsightsPage', () => {
   it('shows a loading state while data is still loading', () => {
     setup({ transactions: null });
-    expect(screen.getByText('Checking your finances for anything worth flagging…')).toBeInTheDocument();
+    expect(screen.getByText('Loading insights')).toBeInTheDocument();
   });
 
   it('shows an error state when a subscription fails', () => {
     setup({ transactions: 'error' });
-    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.getByText('We couldn’t load this')).toBeInTheDocument();
   });
 
   it('shows an empty state when nothing needs attention', () => {
     setup();
-    expect(screen.getByText("You're all caught up")).toBeInTheDocument();
+    expect(screen.getByText('You’re all caught up')).toBeInTheDocument();
   });
 
   it('shows an over-budget insight as a critical alert', () => {
     setup({ transactions: [income, expense], budgets: [overBudget] });
     expect(screen.getByText('Groceries is over budget')).toBeInTheDocument();
-    expect(screen.getByText('Critical: 1')).toBeInTheDocument();
+    // Once beside the insight, once counted in the header.
+    expect(screen.getAllByText('Critical')).toHaveLength(2);
   });
 
   it('orders insights most severe first', () => {

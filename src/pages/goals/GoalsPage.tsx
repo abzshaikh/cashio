@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Grid from '@mui/material/Grid';
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
-import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined';
-import TrackChangesOutlinedIcon from '@mui/icons-material/TrackChangesOutlined';
-import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
+import Paper from '@mui/material/Paper';
+import { RecordList } from '../../components/common/RecordList';
+import { SummaryLine } from '../../components/common/SummaryLine';
+import { savingsGoalCategoryMeta } from '../../config/savingsGoalCategories';
+import { formatCurrency } from '../../utils/formatCurrency';
+import { formatDate } from '../../utils/formatDate';
 import { PageHeader } from '../../components/common/PageHeader';
 import { LoadingState } from '../../components/common/LoadingState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { EmptyState } from '../../components/common/EmptyState';
-import { StatCard } from '../../components/common/StatCard';
 import { CurrencyText } from '../../components/common/CurrencyText';
 import { GoalCard } from '../../components/goals/GoalCard';
 import { GoalFormDialog } from '../../components/goals/GoalFormDialog';
@@ -35,6 +36,7 @@ import type { SavingsGoalFormValues } from '../../schemas/savingsGoalSchemas';
 import type { GoalContributionFormValues } from '../../schemas/goalContributionSchemas';
 import type { SavingsGoal } from '../../types/savingsGoal';
 import type { GoalContribution } from '../../types/goalContribution';
+import { getActionErrorMessage } from '../../utils/errorMessages';
 
 export function GoalsPage() {
   const { user, profile } = useAuth();
@@ -116,9 +118,9 @@ export function GoalsPage() {
   const handleDeleteGoal = async (goal: SavingsGoal) => {
     if (!user) return;
     const confirmed = await confirm({
-      title: 'Delete goal?',
-      message: `This permanently deletes "${goal.name}" and every contribution recorded against it.`,
-      confirmLabel: 'Delete',
+      title: `Delete goal “${goal.name}”?`,
+      message: 'The goal and every contribution recorded against it are removed for good.',
+      confirmLabel: 'Delete goal',
       destructive: true,
     });
     if (!confirmed) return;
@@ -126,7 +128,7 @@ export function GoalsPage() {
       await deleteSavingsGoal(user.uid, goal.id);
       success('Goal deleted');
     } catch (error) {
-      notifyError(error instanceof Error ? error.message : 'Failed to delete goal.');
+      notifyError(getActionErrorMessage(error, 'We couldn’t delete goal. Check your connection and try again.'));
     }
   };
 
@@ -139,9 +141,9 @@ export function GoalsPage() {
 
   const handleDeleteContribution = async (contribution: GoalContribution) => {
     const confirmed = await confirm({
-      title: 'Delete contribution?',
-      message: 'This removes it from the goal\'s progress. This cannot be undone.',
-      confirmLabel: 'Delete',
+      title: `Delete contribution of ${formatCurrency(contribution.amount, { currency: profile?.currency })} on ${formatDate(contribution.date)}?`,
+      message: 'It no longer counts towards the goal. This can’t be undone.',
+      confirmLabel: 'Delete contribution',
       destructive: true,
     });
     if (!confirmed) return;
@@ -149,7 +151,7 @@ export function GoalsPage() {
       await deleteGoalContribution(contribution.id);
       success('Contribution deleted');
     } catch (error) {
-      notifyError(error instanceof Error ? error.message : 'Failed to delete contribution.');
+      notifyError(getActionErrorMessage(error, 'We couldn’t delete contribution. Check your connection and try again.'));
     }
   };
 
@@ -166,81 +168,66 @@ export function GoalsPage() {
 
   const currency = profile?.currency ?? 'INR';
 
+  const isLoaded = goals !== null && contributions !== null;
+
   return (
     <Box>
       <PageHeader
-        title="Savings Goals"
-        subtitle="Set a target, save toward it, and watch the progress."
+        title="Goals"
+        subtitle="Things you’re saving for, and how far along each one is."
         actions={
           <Button variant="contained" startIcon={<AddOutlinedIcon />} onClick={openCreateDialog}>
-            Add Goal
+            Add goal
           </Button>
+        }
+        meta={
+          isLoaded && goals.length > 0 ? (
+            <SummaryLine
+              items={[
+                { label: 'Total saved', value: <CurrencyText amount={totals.saved} currency={currency} /> },
+                { label: 'Total target', value: <CurrencyText amount={totals.target} currency={currency} /> },
+                { label: 'Goals completed', value: `${totals.completed} / ${goals.length}` },
+              ]}
+            />
+          ) : undefined
         }
       />
 
-      {loadError && (
-        <ErrorState description={loadError.message} onRetry={() => setReloadKey((k) => k + 1)} />
+      {loadError && <ErrorState error={loadError} onRetry={() => setReloadKey((k) => k + 1)} />}
+
+      {!loadError && !isLoaded && <LoadingState message="Loading goals" />}
+
+      {!loadError && isLoaded && goals.length === 0 && (
+        <Paper variant="outlined" sx={{ borderRadius: 1.5 }}>
+          <EmptyState
+            icon={<FlagOutlinedIcon fontSize="inherit" />}
+            title="No goals yet"
+            description="Set a target for an emergency fund, a trip or a big purchase, then add money towards it as you save."
+            actionLabel="Add goal"
+            onAction={openCreateDialog}
+          />
+        </Paper>
       )}
 
-      {!loadError && (goals === null || contributions === null) && (
-        <LoadingState message="Loading goals…" />
-      )}
-
-      {!loadError && goals !== null && contributions !== null && goals.length === 0 && (
-        <EmptyState
-          icon={<FlagOutlinedIcon fontSize="inherit" />}
-          title="No savings goals yet"
-          description="Set a target — an emergency fund, a vacation, a big purchase — and start tracking contributions toward it."
-          actionLabel="Add Goal"
-          onAction={openCreateDialog}
+      {!loadError && isLoaded && goals.length > 0 && (
+        <RecordList
+          items={goals}
+          getKey={(goal) => goal.id}
+          getSearchText={(goal) => `${goal.name} ${savingsGoalCategoryMeta[goal.category]?.label ?? ''} ${goal.notes}`}
+          searchLabel="Search goals"
+          noun="goals"
+          renderItem={(goal) => (
+            <GoalCard
+              goal={goal}
+              contributions={contributions}
+              currency={currency}
+              onEdit={openEditDialog}
+              onDelete={handleDeleteGoal}
+              onAddContribution={setContributionGoal}
+              onDeleteContribution={handleDeleteContribution}
+            />
+          )}
         />
-      )}
-
-      {!loadError && goals !== null && contributions !== null && goals.length > 0 && (
-        <>
-          <Grid container spacing={2} sx={{ mb: 3 }}>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <StatCard
-                label="Total saved"
-                value={<CurrencyText amount={totals.saved} currency={currency} />}
-                icon={SavingsOutlinedIcon}
-                color="success"
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <StatCard
-                label="Total target"
-                value={<CurrencyText amount={totals.target} currency={currency} />}
-                icon={TrackChangesOutlinedIcon}
-                color="primary"
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <StatCard
-                label="Goals completed"
-                value={`${totals.completed} / ${goals.length}`}
-                icon={EmojiEventsOutlinedIcon}
-                color="secondary"
-              />
-            </Grid>
-          </Grid>
-
-          <Grid container spacing={2}>
-            {goals.map((goal) => (
-              <Grid key={goal.id} size={{ xs: 12, sm: 6, md: 4 }}>
-                <GoalCard
-                  goal={goal}
-                  contributions={contributions}
-                  currency={currency}
-                  onEdit={openEditDialog}
-                  onDelete={handleDeleteGoal}
-                  onAddContribution={setContributionGoal}
-                  onDeleteContribution={handleDeleteContribution}
-                />
-              </Grid>
-            ))}
-          </Grid>
-        </>
       )}
 
       <GoalFormDialog

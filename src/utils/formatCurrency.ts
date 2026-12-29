@@ -62,3 +62,17 @@ export function formatPercent(ratio: number, fractionDigits = 1): string {
   if (!Number.isFinite(ratio)) return '—';
   return `${(ratio * 100).toFixed(fractionDigits)}%`;
 }
+
+/** Short form for chart axes, e.g. `9500000` (minor units) as "₹95K" and
+ * `120000000` as "₹12L". Never used where the exact figure matters. */
+export function formatCurrencyCompact(amount: number, currency = DEFAULT_CURRENCY, locale = DEFAULT_LOCALE): string {
+  if (!Number.isFinite(amount)) return '—';
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency,
+    notation: 'compact',
+    maximumFractionDigits: 1,
+    minimumFractionDigits: 0,
+    trailingZeroDisplay: 'stripIfInteger',
+  }).format(toMajorUnits(amount));
+}

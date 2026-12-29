@@ -105,7 +105,7 @@ beforeEach(() => {
 describe('DebtsPage', () => {
   it('shows an empty state when there are no debts', () => {
     setup([], []);
-    expect(screen.getByText('No debts tracked yet')).toBeInTheDocument();
+    expect(screen.getByText('No debts yet')).toBeInTheDocument();
   });
 
   it('renders a card per debt with its progress', () => {
@@ -116,7 +116,7 @@ describe('DebtsPage', () => {
 
   it('shows an error state when the subscription fails', () => {
     setup('error', []);
-    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.getByText('We couldn’t load this')).toBeInTheDocument();
   });
 
   it('shows total outstanding, total original amount, and debts-paid-off stat cards', () => {
@@ -130,7 +130,7 @@ describe('DebtsPage', () => {
   it('opens the create dialog and creates a debt', async () => {
     createDebtMock.mockResolvedValue('new-id');
     setup([], []);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Add Debt' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add debt' })[0]);
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Lender'), {
       target: { value: 'New Bank' },
@@ -138,7 +138,7 @@ describe('DebtsPage', () => {
     fireEvent.change(within(dialog).getByLabelText('Original amount'), {
       target: { value: '80000' },
     });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Debt' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add debt' }));
     await waitFor(() =>
       expect(createDebtMock).toHaveBeenCalledWith(
         'user-1',
@@ -152,7 +152,7 @@ describe('DebtsPage', () => {
     updateDebtMock.mockResolvedValue(undefined);
     setup([bankLoan], []);
     fireEvent.click(screen.getByLabelText('Actions for Acme Bank'));
-    fireEvent.click(screen.getByText('Edit'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit debt' }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByDisplayValue('Acme Bank')).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
@@ -170,7 +170,7 @@ describe('DebtsPage', () => {
     deleteDebtMock.mockResolvedValue(undefined);
     setup([bankLoan], []);
     fireEvent.click(screen.getByLabelText('Actions for Acme Bank'));
-    fireEvent.click(screen.getByText('Delete'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete debt' }));
     await waitFor(() => expect(deleteDebtMock).toHaveBeenCalledWith('user-1', 'd1'));
     expect(notifySuccess).toHaveBeenCalledWith('Debt deleted');
   });
@@ -179,7 +179,7 @@ describe('DebtsPage', () => {
     confirmMock.mockResolvedValue(false);
     setup([bankLoan], []);
     fireEvent.click(screen.getByLabelText('Actions for Acme Bank'));
-    fireEvent.click(screen.getByText('Delete'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete debt' }));
     await waitFor(() => expect(confirmMock).toHaveBeenCalled());
     expect(deleteDebtMock).not.toHaveBeenCalled();
   });
@@ -189,9 +189,9 @@ describe('DebtsPage', () => {
     setup([bankLoan], []);
     fireEvent.click(screen.getByRole('button', { name: /Record payment/ }));
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText('Record a payment to "Acme Bank"')).toBeInTheDocument();
+    expect(within(dialog).getByText('Record a payment to “Acme Bank”')).toBeInTheDocument();
     fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: '5000' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Record payment' }));
     await waitFor(() =>
       expect(createDebtPaymentMock).toHaveBeenCalledWith(
         'user-1',
@@ -206,7 +206,7 @@ describe('DebtsPage', () => {
     deleteDebtPaymentMock.mockResolvedValue(undefined);
     setup([bankLoan], [payment]);
     fireEvent.click(screen.getByRole('button', { name: /Show 1 payment/ }));
-    fireEvent.click(screen.getByLabelText(/Delete payment of 20000/));
+    fireEvent.click(screen.getByLabelText(/Delete payment of .*200/));
     await waitFor(() => expect(deleteDebtPaymentMock).toHaveBeenCalledWith('p1'));
     expect(notifySuccess).toHaveBeenCalledWith('Payment deleted');
   });

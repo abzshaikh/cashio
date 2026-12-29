@@ -5,8 +5,8 @@ import { TagFormDialog } from './TagFormDialog';
 describe('TagFormDialog', () => {
   it('renders the create title, defaulting to the "Gray" color', () => {
     render(<TagFormDialog open mode="create" onClose={vi.fn()} onSubmit={vi.fn()} />);
-    expect(screen.getByRole('heading', { name: 'Add Tag' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'Gray' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('heading', { name: 'Add tag' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Gray' })).toBeChecked();
   });
 
   it('renders the edit title and populates the initial name and color', () => {
@@ -19,16 +19,16 @@ describe('TagFormDialog', () => {
         onSubmit={vi.fn()}
       />,
     );
-    expect(screen.getByRole('heading', { name: 'Edit Tag' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Edit tag' })).toBeInTheDocument();
     expect(screen.getByDisplayValue('Vacation')).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'Blue' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: 'Blue' })).toBeChecked();
   });
 
   it('shows a validation error and does not submit a blank name', async () => {
     const onSubmit = vi.fn();
     render(<TagFormDialog open mode="create" onClose={vi.fn()} onSubmit={onSubmit} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Add Tag' }));
-    await waitFor(() => expect(screen.getByText('Tag name is required')).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'Add tag' }));
+    await waitFor(() => expect(screen.getByText('Enter a tag name')).toBeInTheDocument());
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -36,7 +36,7 @@ describe('TagFormDialog', () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(<TagFormDialog open mode="create" onClose={vi.fn()} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText('Tag name'), { target: { value: 'Business' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Tag' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add tag' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith({ name: 'Business', color: 'default' }),
     );
@@ -47,7 +47,7 @@ describe('TagFormDialog', () => {
     render(<TagFormDialog open mode="create" onClose={vi.fn()} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText('Tag name'), { target: { value: 'Business' } });
     fireEvent.click(screen.getByRole('radio', { name: 'Green' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add Tag' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add tag' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith({ name: 'Business', color: 'success' }),
     );
@@ -57,7 +57,7 @@ describe('TagFormDialog', () => {
     const onSubmit = vi.fn().mockRejectedValue(new Error('Network error'));
     render(<TagFormDialog open mode="create" onClose={vi.fn()} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText('Tag name'), { target: { value: 'Business' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Tag' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add tag' }));
     await waitFor(() => expect(screen.getByText('Network error')).toBeInTheDocument());
   });
 });

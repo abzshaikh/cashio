@@ -45,7 +45,7 @@ describe('RecurringTransactionFormDialog', () => {
         onSubmit={vi.fn()}
       />,
     );
-    expect(screen.getByRole('heading', { name: 'Add Recurring Rule' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Add recurring rule' })).toBeInTheDocument();
     expect(screen.getByLabelText('Merchant (optional)')).toBeInTheDocument();
   });
 
@@ -78,12 +78,12 @@ describe('RecurringTransactionFormDialog', () => {
         onSubmit={vi.fn()}
       />,
     );
-    expect(screen.getByRole('heading', { name: 'Edit Recurring Rule' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Edit recurring rule' })).toBeInTheDocument();
     expect(screen.getByDisplayValue('1200')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Landlord')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Type' })).toHaveAttribute('aria-disabled', 'true');
     expect(
-      screen.getByText(/A rule's type can't be changed once created/),
+      screen.getByText(/The type is fixed once a rule exists/),
     ).toBeInTheDocument();
   });
 
@@ -151,7 +151,7 @@ describe('RecurringTransactionFormDialog', () => {
     });
     fireEvent.click(screen.getByRole('switch', { name: /This is a subscription/ }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add Rule' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add recurring rule' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({ merchant: 'Netflix', isSubscription: true }),
@@ -181,14 +181,14 @@ describe('RecurringTransactionFormDialog', () => {
       <RecurringTransactionFormDialog
         open
         mode="create"
-        accountOptions={accountOptions}
+        accountOptions={[]}
         categories={categories}
         onClose={vi.fn()}
         onSubmit={onSubmit}
       />,
     );
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '500' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Rule' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add recurring rule' }));
     await waitFor(() => expect(screen.getByText('Select an account')).toBeInTheDocument());
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -214,7 +214,7 @@ describe('RecurringTransactionFormDialog', () => {
     fireEvent.click(screen.getByRole('option', { name: 'HDFC Bank' }));
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add Rule' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add recurring rule' }));
     await waitFor(() => expect(screen.getByText('Select a category')).toBeInTheDocument());
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -232,7 +232,7 @@ describe('RecurringTransactionFormDialog', () => {
       />,
     );
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '0' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Rule' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add recurring rule' }));
     await waitFor(() =>
       expect(screen.getByText('Amount must be greater than zero')).toBeInTheDocument(),
     );
@@ -260,7 +260,7 @@ describe('RecurringTransactionFormDialog', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Housing' }));
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add Rule' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add recurring rule' }));
 
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
@@ -295,7 +295,7 @@ describe('RecurringTransactionFormDialog', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Other' }));
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add Rule' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add recurring rule' }));
     await waitFor(() => expect(screen.getByText('Network error')).toBeInTheDocument());
   });
 });

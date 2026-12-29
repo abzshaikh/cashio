@@ -100,7 +100,7 @@ beforeEach(() => {
 describe('GoalsPage', () => {
   it('shows an empty state when there are no goals', () => {
     setup([], []);
-    expect(screen.getByText('No savings goals yet')).toBeInTheDocument();
+    expect(screen.getByText('No goals yet')).toBeInTheDocument();
   });
 
   it('renders a card per goal with its progress', () => {
@@ -111,7 +111,7 @@ describe('GoalsPage', () => {
 
   it('shows an error state when the subscription fails', () => {
     setup('error', []);
-    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.getByText('We couldn’t load this')).toBeInTheDocument();
   });
 
   it('shows total saved, total target, and goals completed stat cards', () => {
@@ -125,7 +125,7 @@ describe('GoalsPage', () => {
   it('opens the create dialog and creates a goal', async () => {
     createSavingsGoalMock.mockResolvedValue('new-id');
     setup([], []);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Add Goal' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add goal' })[0]);
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Goal name'), {
       target: { value: 'New Laptop' },
@@ -133,7 +133,7 @@ describe('GoalsPage', () => {
     fireEvent.change(within(dialog).getByLabelText('Target amount'), {
       target: { value: '80000' },
     });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Goal' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add goal' }));
     await waitFor(() =>
       expect(createSavingsGoalMock).toHaveBeenCalledWith(
         'user-1',
@@ -147,7 +147,7 @@ describe('GoalsPage', () => {
     updateSavingsGoalMock.mockResolvedValue(undefined);
     setup([emergencyGoal], []);
     fireEvent.click(screen.getByLabelText('Actions for Rainy Day Fund'));
-    fireEvent.click(screen.getByText('Edit'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit goal' }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByDisplayValue('Rainy Day Fund')).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
@@ -165,7 +165,7 @@ describe('GoalsPage', () => {
     deleteSavingsGoalMock.mockResolvedValue(undefined);
     setup([emergencyGoal], []);
     fireEvent.click(screen.getByLabelText('Actions for Rainy Day Fund'));
-    fireEvent.click(screen.getByText('Delete'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete goal' }));
     await waitFor(() => expect(deleteSavingsGoalMock).toHaveBeenCalledWith('user-1', 'g1'));
     expect(notifySuccess).toHaveBeenCalledWith('Goal deleted');
   });
@@ -174,7 +174,7 @@ describe('GoalsPage', () => {
     confirmMock.mockResolvedValue(false);
     setup([emergencyGoal], []);
     fireEvent.click(screen.getByLabelText('Actions for Rainy Day Fund'));
-    fireEvent.click(screen.getByText('Delete'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete goal' }));
     await waitFor(() => expect(confirmMock).toHaveBeenCalled());
     expect(deleteSavingsGoalMock).not.toHaveBeenCalled();
   });
@@ -184,9 +184,9 @@ describe('GoalsPage', () => {
     setup([emergencyGoal], []);
     fireEvent.click(screen.getByRole('button', { name: /Add money/ }));
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText('Add money to "Rainy Day Fund"')).toBeInTheDocument();
+    expect(within(dialog).getByText('Add money to “Rainy Day Fund”')).toBeInTheDocument();
     fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: '5000' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add money' }));
     await waitFor(() =>
       expect(createGoalContributionMock).toHaveBeenCalledWith(
         'user-1',
@@ -201,7 +201,7 @@ describe('GoalsPage', () => {
     deleteGoalContributionMock.mockResolvedValue(undefined);
     setup([emergencyGoal], [contribution]);
     fireEvent.click(screen.getByRole('button', { name: /Show 1 contribution/ }));
-    fireEvent.click(screen.getByLabelText(/Delete contribution of 20000/));
+    fireEvent.click(screen.getByLabelText(/Delete contribution of .*200/));
     await waitFor(() => expect(deleteGoalContributionMock).toHaveBeenCalledWith('c1'));
     expect(notifySuccess).toHaveBeenCalledWith('Contribution deleted');
   });

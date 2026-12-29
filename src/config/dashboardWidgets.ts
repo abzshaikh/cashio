@@ -20,14 +20,14 @@ export const DASHBOARD_WIDGET_IDS: DashboardWidgetId[] = [
 export const DASHBOARD_WIDGET_META: Record<DashboardWidgetId, { label: string; description: string }> = {
   activeBudgets: {
     label: 'Active budgets',
-    description: 'Progress bars for budgets running today.',
+    description: 'How much is left in budgets running today.',
   },
   recentTransactions: {
     label: 'Recent transactions',
-    description: 'Your five most recent transactions.',
+    description: 'The last five you recorded.',
   },
   categorySpending: {
     label: 'Spending by category',
-    description: "This month's expenses broken down by category.",
+    description: 'Where this month’s money went.',
   },
 };

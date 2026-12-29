@@ -1,53 +1,35 @@
 import AppBar from '@mui/material/AppBar';
-import Toolbar from '@mui/material/Toolbar';
-import IconButton from '@mui/material/IconButton';
+import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import Tooltip from '@mui/material/Tooltip';
-import MenuIcon from '@mui/icons-material/Menu';
-import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined';
-import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
-import { useColorMode } from '../../context/ColorModeContext';
-import { UserMenu } from './UserMenu';
+import MenuOutlinedIcon from '@mui/icons-material/MenuOutlined';
+import { CoinloMark } from '../common/CoinloMark';
+import { IconAction } from '../common/IconAction';
 import { NotificationBell } from './NotificationBell';
+import { QuickAddButton } from './QuickAddButton';
+import { UserMenu } from './UserMenu';
 
-interface TopbarProps {
-  title: string;
-  onMenuClick: () => void;
-}
-
-export function Topbar({ title, onMenuClick }: TopbarProps) {
-  const { mode, toggleMode } = useColorMode();
-
+/** Phone chrome only. On wider screens the sidebar holds all of this. */
+export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
   return (
     <AppBar
       position="sticky"
       color="inherit"
-      sx={{
-        bgcolor: 'background.paper',
-        borderBottom: 1,
-        borderColor: 'divider',
-      }}
+      sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}
     >
-      <Toolbar sx={{ gap: 1 }}>
-        <IconButton
-          edge="start"
-          onClick={onMenuClick}
-          sx={{ display: { md: 'none' } }}
-          aria-label="Open navigation"
-        >
-          <MenuIcon />
-        </IconButton>
-        <Typography variant="h6" component="h2" sx={{ flexGrow: 1, fontWeight: 600 }}>
-          {title}
-        </Typography>
+      <Box sx={{ display: 'flex', alignItems: 'center', height: 56, px: 1 }}>
+        <IconAction label="Open menu" onClick={onMenuClick}>
+          <MenuOutlinedIcon />
+        </IconAction>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 1, flex: 1 }}>
+          <CoinloMark size={24} />
+          <Typography variant="h4" component="span">
+            Coinlo
+          </Typography>
+        </Box>
+        <QuickAddButton compact />
         <NotificationBell />
-        <Tooltip title={mode === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}>
-          <IconButton onClick={toggleMode} aria-label="Toggle color mode">
-            {mode === 'light' ? <DarkModeOutlinedIcon /> : <LightModeOutlinedIcon />}
-          </IconButton>
-        </Tooltip>
-        <UserMenu />
-      </Toolbar>
+        <UserMenu compact />
+      </Box>
     </AppBar>
   );
 }

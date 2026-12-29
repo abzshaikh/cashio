@@ -1,18 +1,17 @@
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import Dialog from '@mui/material/Dialog';
-import DialogTitle from '@mui/material/DialogTitle';
-import DialogContent from '@mui/material/DialogContent';
-import DialogActions from '@mui/material/DialogActions';
-import Button from '@mui/material/Button';
-import Stack from '@mui/material/Stack';
-import Alert from '@mui/material/Alert';
-import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
+import Box from '@mui/material/Box';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import Radio from '@mui/material/Radio';
+import RadioGroup from '@mui/material/RadioGroup';
+import { TagSwatch } from '../common/TagLabel';
+import { SlideOver, SlideOverForm } from '../common/SlideOver';
 import { FormTextField } from '../common/form/FormTextField';
 import { tagFormSchema, defaultTagFormValues, type TagFormValues } from '../../schemas/tagSchemas';
 import { TAG_COLORS } from '../../types/tag';
+import { getActionErrorMessage } from '../../utils/errorMessages';
 
 const COLOR_LABELS: Record<(typeof TAG_COLORS)[number], string> = {
   default: 'Gray',
@@ -34,17 +33,17 @@ interface TagFormDialogProps {
 
 export function TagFormDialog({ open, mode, initialValues, onClose, onSubmit }: TagFormDialogProps) {
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
+    <SlideOver open={open} onClose={onClose}>
       {open && (
-        <TagFormFields mode={mode} initialValues={initialValues} onClose={onClose} onSubmit={onSubmit} />
+        <TagFormFields mode={mode} initialValues={initialValues} onSubmit={onSubmit} />
       )}
-    </Dialog>
+    </SlideOver>
   );
 }
 
-type TagFormFieldsProps = Omit<TagFormDialogProps, 'open'>;
+type TagFormFieldsProps = Omit<TagFormDialogProps, 'open' | 'onClose'>;
 
-function TagFormFields({ mode, initialValues, onClose, onSubmit }: TagFormFieldsProps) {
+function TagFormFields({ mode, initialValues, onSubmit }: TagFormFieldsProps) {
   const [formError, setFormError] = useState<string | null>(null);
 
   const {
@@ -52,6 +51,7 @@ function TagFormFields({ mode, initialValues, onClose, onSubmit }: TagFormFields
     handleSubmit,
     formState: { isSubmitting },
   } = useForm<TagFormValues>({
+    mode: 'onTouched',
     resolver: zodResolver(tagFormSchema),
     defaultValues: initialValues ?? defaultTagFormValues,
   });
@@ -61,71 +61,57 @@ function TagFormFields({ mode, initialValues, onClose, onSubmit }: TagFormFields
     try {
       await onSubmit(values);
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : 'Something went wrong.');
+      setFormError(getActionErrorMessage(error));
     }
   };
 
   return (
-    <>
-      <DialogTitle>{mode === 'create' ? 'Add Tag' : 'Edit Tag'}</DialogTitle>
-      <DialogContent>
-        <Stack
-          component="form"
-          id="tag-form"
-          spacing={2.5}
-          sx={{ mt: 0.5 }}
-          onSubmit={handleSubmit(submit)}
-          noValidate
-        >
-          {formError && <Alert severity="error">{formError}</Alert>}
-          <FormTextField
-            name="name"
-            control={control}
-            label="Tag name"
-            placeholder="e.g. Vacation"
-            autoFocus
-          />
-          <Stack spacing={1}>
-            <Typography variant="body2" color="text.secondary">
-              Color
-            </Typography>
-            <Controller
-              name="color"
-              control={control}
-              render={({ field }) => (
-                <Stack
-                  direction="row"
-                  spacing={1}
-                  role="radiogroup"
-                  aria-label="Color"
-                  sx={{ flexWrap: 'wrap', gap: 1 }}
-                >
-                  {TAG_COLORS.map((color) => (
-                    <Chip
-                      key={color}
-                      label={COLOR_LABELS[color]}
-                      size="small"
-                      color={color}
-                      variant={field.value === color ? 'filled' : 'outlined'}
-                      onClick={() => field.onChange(color)}
-                      role="radio"
-                      aria-checked={field.value === color}
-                    />
-                  ))}
-                </Stack>
-              )}
-            />
-          </Stack>
-        </Stack>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onClose} color="inherit">
-          Cancel
-        </Button>
-        <Button type="submit" form="tag-form" variant="contained" loading={isSubmitting}>
-          {mode === 'create' ? 'Add Tag' : 'Save changes'}
-        </Button>
-      </DialogActions>
-    </>
+    <SlideOverForm
+      title={mode === 'create' ? 'Add tag' : 'Edit tag'}
+      formId="tag-form"
+      submitLabel={mode === 'create' ? 'Add tag' : 'Save changes'}
+      submitting={isSubmitting}
+      error={formError}
+      onSubmit={handleSubmit(submit)}
+    >
+      <FormTextField
+        name="name"
+        control={control}
+        label="Tag name"
+        placeholder="e.g. Vacation"
+        autoFocus
+      />
+      <Box>
+        <Typography id="tag-color-label" variant="subtitle2" component="p" sx={{ mb: 0.5 }}>
+          Color
+        </Typography>
+        <Controller
+          name="color"
+          control={control}
+          render={({ field }) => (
+            <RadioGroup
+              aria-labelledby="tag-color-label"
+              value={field.value}
+              onChange={field.onChange}
+              sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(128px, 1fr))' }}
+            >
+              {TAG_COLORS.map((color) => (
+                <FormControlLabel
+                  key={color}
+                  value={color}
+                  control={<Radio size="small" />}
+                  label={
+                    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
+                      <TagSwatch color={color} size={12} />
+                      {COLOR_LABELS[color]}
+                    </Box>
+                  }
+                />
+              ))}
+            </RadioGroup>
+          )}
+        />
+      </Box>
+    </SlideOverForm>
   );
 }

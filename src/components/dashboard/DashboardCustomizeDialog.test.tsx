@@ -42,7 +42,7 @@ describe('DashboardCustomizeDialog', () => {
         onSave={onSave}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save layout' }));
     await waitFor(() =>
       expect(onSave).toHaveBeenCalledWith(['activeBudgets', 'recentTransactions', 'categorySpending']),
     );
@@ -60,7 +60,7 @@ describe('DashboardCustomizeDialog', () => {
       />,
     );
     fireEvent.click(screen.getByLabelText('Recent transactions'));
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save layout' }));
     await waitFor(() =>
       expect(onSave).toHaveBeenCalledWith(['activeBudgets', 'categorySpending']),
     );
@@ -77,7 +77,7 @@ describe('DashboardCustomizeDialog', () => {
       />,
     );
     fireEvent.click(screen.getByLabelText('Move Recent transactions up'));
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save layout' }));
     await waitFor(() =>
       expect(onSave).toHaveBeenCalledWith(['recentTransactions', 'activeBudgets', 'categorySpending']),
     );

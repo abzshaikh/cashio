@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { renderWithProviders as render } from '../../test/renderWithProviders';
+import { MemoryRouter } from 'react-router-dom';
 import { AuditLogPage } from './AuditLogPage';
 import type { Account } from '../../types/account';
 import type { ExpenseCategoryRecord } from '../../types/category';
@@ -79,7 +80,11 @@ function setup(entries: AuditLogEntry[] | null = [createEntry, updateEntry]) {
     if (entries !== null) onData(entries);
     return vi.fn();
   });
-  return render(<AuditLogPage />);
+  return render(
+    <MemoryRouter>
+      <AuditLogPage />
+    </MemoryRouter>,
+  );
 }
 
 describe('AuditLogPage', () => {
@@ -88,6 +93,7 @@ describe('AuditLogPage', () => {
     expect(screen.getByText('Created')).toBeInTheDocument();
     expect(screen.getByText('Updated')).toBeInTheDocument();
     expect(screen.getAllByText(/Expense of/).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('region')).toHaveLength(2);
   });
 
   it('shows an empty state when there is no history yet', () => {
@@ -101,8 +107,12 @@ describe('AuditLogPage', () => {
       onError(new Error('Failed to load audit log'));
       return vi.fn();
     });
-    render(<AuditLogPage />);
-    expect(screen.getByText('Failed to load audit log')).toBeInTheDocument();
+    render(
+    <MemoryRouter>
+      <AuditLogPage />
+    </MemoryRouter>,
+  );
+    expect(screen.getByText('We couldn’t load this')).toBeInTheDocument();
 
     subscribeToAuditLogsMock.mockClear();
     subscribeToAuditLogsMock.mockImplementation((_uid, onData) => {

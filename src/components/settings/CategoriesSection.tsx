@@ -1,29 +1,15 @@
-import { useMemo, useState, type MouseEvent } from 'react';
-import Card from '@mui/material/Card';
-import CardHeader from '@mui/material/CardHeader';
-import CardContent from '@mui/material/CardContent';
-import Accordion from '@mui/material/Accordion';
-import AccordionSummary from '@mui/material/AccordionSummary';
-import AccordionDetails from '@mui/material/AccordionDetails';
-import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
-import Chip from '@mui/material/Chip';
+import { useId, useMemo, useState } from 'react';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import IconButton from '@mui/material/IconButton';
-import Menu from '@mui/material/Menu';
-import MenuItem from '@mui/material/MenuItem';
-import ListItemIcon from '@mui/material/ListItemIcon';
-import ListItemText from '@mui/material/ListItemText';
 import ExpandMoreOutlinedIcon from '@mui/icons-material/ExpandMoreOutlined';
-import MoreVertOutlinedIcon from '@mui/icons-material/MoreVertOutlined';
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined';
-import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
-import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined';
+import { IconAction } from '../common/IconAction';
+import { InlineAdd } from '../common/InlineAdd';
+import { InlineName } from '../common/InlineName';
+import { SkeletonRows } from '../common/LoadingState';
+import { Panel } from '../common/Panel';
 import { EmptyState } from '../common/EmptyState';
 import { ErrorState } from '../common/ErrorState';
-import { CategoryFormDialog } from './CategoryFormDialog';
-import { SubcategoryFormDialog } from './SubcategoryFormDialog';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { useConfirm } from '../../context/ConfirmDialogContext';
@@ -36,25 +22,21 @@ import {
   renameExpenseCategory,
   renameExpenseSubcategory,
 } from '../../services/categoryService';
-import type { CategoryFormValues, SubcategoryFormValues } from '../../schemas/categorySchemas';
 import type { ExpenseCategoryRecord, ExpenseSubcategoryRecord } from '../../types/category';
+import { getActionErrorMessage } from '../../utils/errorMessages';
 
-type CategoryDialogState =
-  | { mode: 'create' }
-  | { mode: 'edit'; category: ExpenseCategoryRecord }
-  | null;
-
-type SubcategoryDialogState =
-  | { mode: 'create'; category: ExpenseCategoryRecord }
-  | { mode: 'edit'; category: ExpenseCategoryRecord; subcategory: ExpenseSubcategoryRecord }
-  | null;
+const NAME_MAX_LENGTH = 60;
 
 interface CategoryRowProps {
   category: ExpenseCategoryRecord;
-  onRename: (category: ExpenseCategoryRecord) => void;
+  onRename: (category: ExpenseCategoryRecord, name: string) => Promise<unknown>;
   onDelete: (category: ExpenseCategoryRecord) => void;
-  onAddSubcategory: (category: ExpenseCategoryRecord) => void;
-  onEditSubcategory: (category: ExpenseCategoryRecord, subcategory: ExpenseSubcategoryRecord) => void;
+  onAddSubcategory: (category: ExpenseCategoryRecord, name: string) => Promise<boolean>;
+  onRenameSubcategory: (
+    category: ExpenseCategoryRecord,
+    subcategory: ExpenseSubcategoryRecord,
+    name: string,
+  ) => Promise<unknown>;
   onDeleteSubcategory: (category: ExpenseCategoryRecord, subcategory: ExpenseSubcategoryRecord) => void;
 }
 
@@ -63,231 +45,203 @@ function CategoryRow({
   onRename,
   onDelete,
   onAddSubcategory,
-  onEditSubcategory,
+  onRenameSubcategory,
   onDeleteSubcategory,
 }: CategoryRowProps) {
-  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
-
-  const openMenu = (event: MouseEvent<HTMLElement>) => {
-    event.stopPropagation();
-    setMenuAnchor(event.currentTarget);
-  };
-  const closeMenu = () => setMenuAnchor(null);
+  const [expanded, setExpanded] = useState(false);
+  const regionId = useId();
+  const count = category.subcategories.length;
 
   return (
-    <Accordion variant="outlined" disableGutters sx={{ '&:before': { display: 'none' } }}>
-      <AccordionSummary expandIcon={<ExpandMoreOutlinedIcon />}>
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{ alignItems: 'center', flex: 1, minWidth: 0, pr: 1 }}
-        >
-          <Typography sx={{ fontWeight: 600 }} noWrap>
-            {category.name}
-          </Typography>
-          {category.isDefault && <Chip label="Default" size="small" variant="outlined" />}
-          <Typography variant="body2" color="text.secondary" sx={{ ml: 'auto' }}>
-            {category.subcategories.length}{' '}
-            {category.subcategories.length === 1 ? 'subcategory' : 'subcategories'}
-          </Typography>
-          <IconButton
-            size="small"
-            onClick={openMenu}
-            aria-label={`Actions for ${category.name}`}
-          >
-            <MoreVertOutlinedIcon fontSize="small" />
-          </IconButton>
-          <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={closeMenu}>
-            <MenuItem
-              onClick={(event) => {
-                event.stopPropagation();
-                closeMenu();
-                onRename(category);
-              }}
-            >
-              <ListItemIcon>
-                <EditOutlinedIcon fontSize="small" />
-              </ListItemIcon>
-              <ListItemText>Rename</ListItemText>
-            </MenuItem>
-            <MenuItem
-              onClick={(event) => {
-                event.stopPropagation();
-                closeMenu();
-                onDelete(category);
-              }}
-              sx={{ color: 'error.main' }}
-            >
-              <ListItemIcon>
-                <DeleteOutlineOutlinedIcon fontSize="small" color="error" />
-              </ListItemIcon>
-              <ListItemText>Delete</ListItemText>
-            </MenuItem>
-          </Menu>
-        </Stack>
-      </AccordionSummary>
-      <AccordionDetails>
-        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1 }}>
-          {category.subcategories.map((subcategory) => (
-            <Chip
-              key={subcategory.slug}
-              label={subcategory.name}
-              size="small"
-              onClick={() => onEditSubcategory(category, subcategory)}
-              onDelete={() => onDeleteSubcategory(category, subcategory)}
-            />
-          ))}
-          <Chip
-            icon={<AddOutlinedIcon />}
-            label="Add subcategory"
-            size="small"
-            variant="outlined"
-            onClick={() => onAddSubcategory(category)}
+    <Box component="li" sx={{ '& + &': { borderTop: 1, borderColor: 'divider' } }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pl: { xs: 2, sm: 3 }, pr: 1.5, minHeight: 56 }}>
+        <Box sx={{ flex: 1, minWidth: 0, display: 'flex', fontWeight: 500 }}>
+          <InlineName
+            value={category.name}
+            label="Category name"
+            maxLength={NAME_MAX_LENGTH}
+            onSave={(name) => onRename(category, name)}
           />
-        </Stack>
-      </AccordionDetails>
-    </Accordion>
+        </Box>
+        <Button
+          size="small"
+          aria-expanded={expanded}
+          aria-controls={regionId}
+          aria-label={`${count} ${count === 1 ? 'subcategory' : 'subcategories'} in ${category.name}`}
+          endIcon={
+            <ExpandMoreOutlinedIcon
+              sx={{ transition: 'transform 150ms ease', transform: expanded ? 'rotate(180deg)' : 'none' }}
+            />
+          }
+          onClick={() => setExpanded((prev) => !prev)}
+        >
+          {count}
+          {/* The full words don't leave room for the name on a phone. */}
+          <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' }, whiteSpace: 'pre' }}>
+            {count === 1 ? ' subcategory' : ' subcategories'}
+          </Box>
+        </Button>
+        <IconAction
+          label="Delete category"
+          ariaLabel={`Delete category ${category.name}`}
+          size="small"
+          onClick={() => onDelete(category)}
+        >
+          <DeleteOutlineOutlinedIcon fontSize="small" />
+        </IconAction>
+      </Box>
+      <Box id={regionId}>
+        {expanded && (
+          <Box sx={{ pl: { xs: 4, sm: 6 }, pr: 1.5, pb: 2 }}>
+            <Box component="ul" sx={{ listStyle: 'none', m: 0, mb: 1.5, p: 0 }}>
+              {category.subcategories.map((subcategory) => (
+                <Box component="li" key={subcategory.slug} sx={{ display: 'flex', alignItems: 'center', minHeight: 40 }}>
+                  <InlineName
+                    value={subcategory.name}
+                    label="Subcategory name"
+                    maxLength={NAME_MAX_LENGTH}
+                    onSave={(name) => onRenameSubcategory(category, subcategory, name)}
+                  />
+                  <IconAction
+                    label="Delete subcategory"
+                    ariaLabel={`Delete subcategory ${subcategory.name}`}
+                    size="small"
+                    onClick={() => onDeleteSubcategory(category, subcategory)}
+                  >
+                    <DeleteOutlineOutlinedIcon fontSize="small" />
+                  </IconAction>
+                </Box>
+              ))}
+            </Box>
+            <InlineAdd
+              label="New subcategory"
+              ariaLabel={`New subcategory in ${category.name}`}
+              actionLabel="Add subcategory"
+              emptyMessage="Enter a subcategory name"
+              maxLength={NAME_MAX_LENGTH}
+              onAdd={(name) => onAddSubcategory(category, name)}
+            />
+          </Box>
+        )}
+      </Box>
+    </Box>
   );
 }
 
+/** Names are edited where they sit and added at the foot of the list, since
+ * a category is only ever a name. */
 export function CategoriesSection() {
   const { user } = useAuth();
   const { success, error: notifyError } = useNotification();
   const confirm = useConfirm();
   const { categories, error: loadError, reload } = useExpenseCategories();
 
-  const [categoryDialog, setCategoryDialog] = useState<CategoryDialogState>(null);
-  const [subcategoryDialog, setSubcategoryDialog] = useState<SubcategoryDialogState>(null);
-
   const existingSlugs = useMemo(() => (categories ?? []).map((c) => c.slug), [categories]);
 
-  const handleCategorySubmit = async (values: CategoryFormValues) => {
-    if (!user) return;
-    if (categoryDialog?.mode === 'edit') {
-      await renameExpenseCategory(categoryDialog.category.id, values.name);
-      success('Category updated');
-    } else {
-      await createExpenseCategory(user.uid, existingSlugs, values.name);
-      success('Category added');
+  /** Runs a change, says how it went, and resolves to whether it worked. */
+  const run = async (action: () => Promise<unknown>, done: string, failed: string): Promise<boolean> => {
+    try {
+      await action();
+      success(done);
+      return true;
+    } catch (error) {
+      notifyError(getActionErrorMessage(error, `${failed} Check your connection and try again.`));
+      return false;
     }
-    setCategoryDialog(null);
   };
+
+  const handleAdd = (name: string) => {
+    if (!user) return Promise.resolve(false);
+    return run(
+      () => createExpenseCategory(user.uid, existingSlugs, name),
+      'Category added',
+      'We couldn’t add the category.',
+    );
+  };
+
+  const handleRename = (category: ExpenseCategoryRecord, name: string) =>
+    run(() => renameExpenseCategory(category.id, name), 'Category renamed', 'We couldn’t rename the category.');
 
   const handleDeleteCategory = async (category: ExpenseCategoryRecord) => {
     const confirmed = await confirm({
-      title: 'Delete category?',
-      message: `This deletes "${category.name}" and its subcategories. Existing transactions already recorded under it will keep showing "${category.name}" as plain text, but you won't be able to pick it for new ones.`,
-      confirmLabel: 'Delete',
+      title: `Delete category “${category.name}”?`,
+      message:
+        'The category and its subcategories are removed for good. Transactions already under it keep the name, but you can’t pick it for new ones.',
+      confirmLabel: 'Delete category',
       destructive: true,
     });
     if (!confirmed) return;
-    try {
-      await deleteExpenseCategory(category.id);
-      success('Category deleted');
-    } catch (error) {
-      notifyError(error instanceof Error ? error.message : 'Failed to delete category.');
-    }
+    await run(() => deleteExpenseCategory(category.id), 'Category deleted', 'We couldn’t delete the category.');
   };
 
-  const handleSubcategorySubmit = async (values: SubcategoryFormValues) => {
-    if (!subcategoryDialog) return;
-    if (subcategoryDialog.mode === 'edit') {
-      await renameExpenseSubcategory(
-        subcategoryDialog.category,
-        subcategoryDialog.subcategory.slug,
-        values.name,
-      );
-      success('Subcategory updated');
-    } else {
-      await addExpenseSubcategory(subcategoryDialog.category, values.name);
-      success('Subcategory added');
-    }
-    setSubcategoryDialog(null);
-  };
+  const handleAddSubcategory = (category: ExpenseCategoryRecord, name: string) =>
+    run(() => addExpenseSubcategory(category, name), 'Subcategory added', 'We couldn’t add the subcategory.');
+
+  const handleRenameSubcategory = (
+    category: ExpenseCategoryRecord,
+    subcategory: ExpenseSubcategoryRecord,
+    name: string,
+  ) =>
+    run(
+      () => renameExpenseSubcategory(category, subcategory.slug, name),
+      'Subcategory renamed',
+      'We couldn’t rename the subcategory.',
+    );
 
   const handleDeleteSubcategory = async (
     category: ExpenseCategoryRecord,
     subcategory: ExpenseSubcategoryRecord,
   ) => {
     const confirmed = await confirm({
-      title: 'Delete subcategory?',
-      message: `This deletes "${subcategory.name}" from ${category.name}.`,
-      confirmLabel: 'Delete',
+      title: `Delete subcategory “${subcategory.name}”?`,
+      message: `It’s removed from ${category.name} for good. Transactions already under it keep the name.`,
+      confirmLabel: 'Delete subcategory',
       destructive: true,
     });
     if (!confirmed) return;
-    try {
-      await removeExpenseSubcategory(category, subcategory.slug);
-      success('Subcategory deleted');
-    } catch (error) {
-      notifyError(error instanceof Error ? error.message : 'Failed to delete subcategory.');
-    }
+    await run(
+      () => removeExpenseSubcategory(category, subcategory.slug),
+      'Subcategory deleted',
+      'We couldn’t delete the subcategory.',
+    );
   };
 
   return (
-    <Card variant="outlined">
-      <CardHeader
-        title="Expense Categories"
-        subheader="Organize what your expenses are grouped under."
-        action={
-          <Button
-            variant="outlined"
-            size="small"
-            startIcon={<AddOutlinedIcon />}
-            onClick={() => setCategoryDialog({ mode: 'create' })}
-          >
-            Add Category
-          </Button>
-        }
-      />
-      <CardContent>
-        {loadError && (
-          <ErrorState description={loadError.message} onRetry={reload} />
-        )}
-        {!loadError && categories === null && <EmptyState title="Loading categories…" />}
-        {!loadError && categories !== null && categories.length === 0 && (
-          <EmptyState
-            icon={<CategoryOutlinedIcon fontSize="inherit" />}
-            title="Setting up your categories…"
-            description="The default categories are being created — this only takes a moment."
+    <Panel title="Expense categories" description="What your spending is grouped under. Select a name to change it." flush>
+      {loadError && <ErrorState error={loadError} onRetry={reload} />}
+      {!loadError && categories === null && <SkeletonRows />}
+      {!loadError && categories !== null && categories.length === 0 && (
+        <EmptyState
+          title="Setting up your categories"
+          description="The starting set is being created. This takes a moment."
+        />
+      )}
+      {!loadError && categories !== null && categories.length > 0 && (
+        <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+          {categories.map((category) => (
+            <CategoryRow
+              key={category.id}
+              category={category}
+              onRename={handleRename}
+              onDelete={handleDeleteCategory}
+              onAddSubcategory={handleAddSubcategory}
+              onRenameSubcategory={handleRenameSubcategory}
+              onDeleteSubcategory={handleDeleteSubcategory}
+            />
+          ))}
+        </Box>
+      )}
+      {!loadError && categories !== null && (
+        <Box sx={{ px: { xs: 2, sm: 3 }, py: 2, borderTop: 1, borderColor: 'divider' }}>
+          <InlineAdd
+            label="New category"
+            actionLabel="Add category"
+            emptyMessage="Enter a category name"
+            maxLength={NAME_MAX_LENGTH}
+            onAdd={handleAdd}
           />
-        )}
-        {!loadError && categories !== null && categories.length > 0 && (
-          <Stack spacing={1}>
-            {categories.map((category) => (
-              <CategoryRow
-                key={category.id}
-                category={category}
-                onRename={(c) => setCategoryDialog({ mode: 'edit', category: c })}
-                onDelete={handleDeleteCategory}
-                onAddSubcategory={(c) => setSubcategoryDialog({ mode: 'create', category: c })}
-                onEditSubcategory={(c, s) =>
-                  setSubcategoryDialog({ mode: 'edit', category: c, subcategory: s })
-                }
-                onDeleteSubcategory={handleDeleteSubcategory}
-              />
-            ))}
-          </Stack>
-        )}
-      </CardContent>
-
-      <CategoryFormDialog
-        open={categoryDialog !== null}
-        mode={categoryDialog?.mode ?? 'create'}
-        initialValues={categoryDialog?.mode === 'edit' ? { name: categoryDialog.category.name } : undefined}
-        onClose={() => setCategoryDialog(null)}
-        onSubmit={handleCategorySubmit}
-      />
-      <SubcategoryFormDialog
-        open={subcategoryDialog !== null}
-        mode={subcategoryDialog?.mode ?? 'create'}
-        categoryName={subcategoryDialog?.category.name ?? ''}
-        initialValues={
-          subcategoryDialog?.mode === 'edit' ? { name: subcategoryDialog.subcategory.name } : undefined
-        }
-        onClose={() => setSubcategoryDialog(null)}
-        onSubmit={handleSubcategorySubmit}
-      />
-    </Card>
+        </Box>
+      )}
+    </Panel>
   );
 }

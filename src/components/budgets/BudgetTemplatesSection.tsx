@@ -1,14 +1,9 @@
-import Card from '@mui/material/Card';
-import CardHeader from '@mui/material/CardHeader';
-import CardContent from '@mui/material/CardContent';
-import Stack from '@mui/material/Stack';
-import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
-import IconButton from '@mui/material/IconButton';
-import Tooltip from '@mui/material/Tooltip';
-import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined';
-import { EmptyState } from '../common/EmptyState';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import { IconAction } from '../common/IconAction';
+import { Panel } from '../common/Panel';
 import { ErrorState } from '../common/ErrorState';
 import { useBudgetTemplates } from '../../hooks/useBudgetTemplates';
 import type { BudgetTemplate } from '../../types/budgetTemplate';
@@ -30,66 +25,55 @@ interface BudgetTemplatesSectionProps {
 export function BudgetTemplatesSection({ onUse, onDelete }: BudgetTemplatesSectionProps) {
   const { templates, error: loadError, reload } = useBudgetTemplates();
 
+  const hasTemplates = templates !== null && templates.length > 0;
+
   return (
-    <Card variant="outlined" sx={{ mb: 3 }}>
-      <CardHeader
-        title="Templates"
-        subheader="Reuse a saved budget shape for a new period instead of building one from scratch."
-      />
-      <CardContent>
-        {loadError && <ErrorState description={loadError.message} onRetry={reload} />}
-        {!loadError && templates === null && <EmptyState title="Loading templates…" />}
-        {!loadError && templates !== null && templates.length === 0 && (
-          <EmptyState
-            icon={<ContentCopyOutlinedIcon fontSize="inherit" />}
-            title="No templates yet"
-            description={'Use a budget\'s "⋮" menu and choose "Save as template" to create one.'}
-          />
-        )}
-        {!loadError && templates !== null && templates.length > 0 && (
-          <Stack spacing={1}>
-            {templates.map((template) => (
-              <Stack
-                key={template.id}
-                direction="row"
-                spacing={1}
-                sx={{ alignItems: 'center', justifyContent: 'space-between' }}
+    <Panel title="Templates" description="Saved budgets to start a new period from." flush={hasTemplates || Boolean(loadError)}>
+      {loadError && <ErrorState error={loadError} onRetry={reload} />}
+      {!loadError && templates !== null && templates.length === 0 && (
+        <Typography variant="body2" color="textSecondary">
+          No templates yet. Open a budget’s actions and choose “Save as template” to keep its limits for next time.
+        </Typography>
+      )}
+      {!loadError && hasTemplates && (
+        <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+          {templates.map((template) => (
+            <Box
+              component="li"
+              key={template.id}
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1,
+                pl: { xs: 2, sm: 3 },
+                pr: 1.5,
+                minHeight: 48,
+                '& + &': { borderTop: 1, borderColor: 'divider' },
+              }}
+            >
+              <Box sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 1 }}>
+                <Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>
+                  {template.name}
+                </Typography>
+                <Typography variant="body2" color="textSecondary" noWrap>
+                  {template.scope === 'overall' ? 'Overall' : 'By category'}
+                </Typography>
+              </Box>
+              <Button size="small" aria-label={`Use template ${template.name}`} onClick={() => onUse(template)}>
+                Use template
+              </Button>
+              <IconAction
+                label="Delete template"
+                ariaLabel={`Delete template ${template.name}`}
+                size="small"
+                onClick={() => onDelete(template)}
               >
-                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
-                  <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
-                    {template.name}
-                  </Typography>
-                  <Chip
-                    label={template.scope === 'overall' ? 'Overall' : 'By category'}
-                    size="small"
-                    variant="outlined"
-                  />
-                </Stack>
-                <Stack direction="row" spacing={0.5}>
-                  <Tooltip title="Use this template">
-                    <IconButton
-                      size="small"
-                      aria-label={`Use template ${template.name}`}
-                      onClick={() => onUse(template)}
-                    >
-                      <ContentCopyOutlinedIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                  <Tooltip title="Delete template">
-                    <IconButton
-                      size="small"
-                      aria-label={`Delete template ${template.name}`}
-                      onClick={() => onDelete(template)}
-                    >
-                      <DeleteOutlineOutlinedIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                </Stack>
-              </Stack>
-            ))}
-          </Stack>
-        )}
-      </CardContent>
-    </Card>
+                <DeleteOutlineOutlinedIcon fontSize="small" />
+              </IconAction>
+            </Box>
+          ))}
+        </Box>
+      )}
+    </Panel>
   );
 }

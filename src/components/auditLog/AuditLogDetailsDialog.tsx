@@ -1,7 +1,3 @@
-import Dialog from '@mui/material/Dialog';
-import DialogTitle from '@mui/material/DialogTitle';
-import DialogContent from '@mui/material/DialogContent';
-import DialogActions from '@mui/material/DialogActions';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -10,6 +6,7 @@ import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
+import { SlideOver, SlideOverBody, SlideOverFooter, SlideOverHeader } from '../common/SlideOver';
 import {
   AUDIT_ACTION_META,
   describeTransactionSnapshot,
@@ -17,7 +14,7 @@ import {
   type AuditLookupContext,
 } from '../../utils/auditLogFormatting';
 import { formatCurrency } from '../../utils/formatCurrency';
-import { formatDateTime } from '../../utils/formatDate';
+import { formatDate, formatDateTime } from '../../utils/formatDate';
 import { getCategoryLabel } from '../../utils/expenseCategoryLookup';
 import { incomeCategoryMeta } from '../../config/incomeCategories';
 import type { AuditLogEntry } from '../../types/auditLog';
@@ -62,7 +59,7 @@ function formatDiffValue(field: string, value: unknown, ctx: AuditLookupContext)
   if (field === 'amount' && typeof value === 'number') {
     return formatCurrency(value, { currency: ctx.currency });
   }
-  if (field === 'date') return formatDateTime(value);
+  if (field === 'date') return formatDate(value);
   if ((field === 'accountId' || field === 'fromAccountId' || field === 'toAccountId') && typeof value === 'string') {
     return ctx.accountsById[value]?.name ?? value;
   }
@@ -87,9 +84,9 @@ function formatDiffValue(field: string, value: unknown, ctx: AuditLookupContext)
  */
 export function AuditLogDetailsDialog({ open, entry, ctx, onClose }: AuditLogDetailsDialogProps) {
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
+    <SlideOver open={open} onClose={onClose}>
       {open && entry && <DetailsContent entry={entry} ctx={ctx} onClose={onClose} />}
-    </Dialog>
+    </SlideOver>
   );
 }
 
@@ -105,13 +102,9 @@ function DetailsContent({ entry, ctx, onClose }: DetailsContentProps) {
 
   return (
     <>
-      <DialogTitle>{actionMeta.label} transaction</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2} sx={{ mt: 0.5 }}>
-          <Typography variant="body2" color="text.secondary">
-            {formatDateTime(entry.timestamp)}
-          </Typography>
-
+      <SlideOverHeader title={`${actionMeta.label} transaction`} description={formatDateTime(entry.timestamp)} />
+      <SlideOverBody>
+        <Stack spacing={2}>
           {entry.action === 'create' && (
             <Typography variant="body1">
               {describeTransactionSnapshot(entry.newValue, ctx)}
@@ -126,11 +119,11 @@ function DetailsContent({ entry, ctx, onClose }: DetailsContentProps) {
 
           {entry.action === 'update' &&
             (diffs.length === 0 ? (
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="textSecondary">
                 No field changes were recorded for this update.
               </Typography>
             ) : (
-              <Table size="small">
+              <Table>
                 <TableHead>
                   <TableRow>
                     <TableCell>Field</TableCell>
@@ -141,7 +134,7 @@ function DetailsContent({ entry, ctx, onClose }: DetailsContentProps) {
                 <TableBody>
                   {diffs.map((diff) => (
                     <TableRow key={diff.field}>
-                      <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                      <TableCell sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>
                         {fieldLabel(diff.field)}
                       </TableCell>
                       <TableCell>{formatDiffValue(diff.field, diff.before, ctx)}</TableCell>
@@ -152,10 +145,12 @@ function DetailsContent({ entry, ctx, onClose }: DetailsContentProps) {
               </Table>
             ))}
         </Stack>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onClose}>Close</Button>
-      </DialogActions>
+      </SlideOverBody>
+      <SlideOverFooter>
+        <Button variant="outlined" onClick={onClose}>
+          Close
+        </Button>
+      </SlideOverFooter>
     </>
   );
 }

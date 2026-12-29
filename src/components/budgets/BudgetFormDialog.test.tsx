@@ -33,7 +33,7 @@ describe('BudgetFormDialog', () => {
     render(
       <BudgetFormDialog open mode="create" categories={categories} onClose={vi.fn()} onSubmit={vi.fn()} />,
     );
-    expect(screen.getByRole('heading', { name: 'Add Budget' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Add budget' })).toBeInTheDocument();
   });
 
   it('renders the edit title and populates initial values', () => {
@@ -58,7 +58,7 @@ describe('BudgetFormDialog', () => {
         onSubmit={vi.fn()}
       />,
     );
-    expect(screen.getByRole('heading', { name: 'Edit Budget' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Edit budget' })).toBeInTheDocument();
     expect(screen.getByDisplayValue('Monthly essentials')).toBeInTheDocument();
     expect(screen.getByDisplayValue('20000')).toBeInTheDocument();
   });
@@ -69,7 +69,7 @@ describe('BudgetFormDialog', () => {
       <BudgetFormDialog open mode="create" categories={categories} onClose={vi.fn()} onSubmit={onSubmit} />,
     );
     fireEvent.change(screen.getByLabelText('Budget amount'), { target: { value: '1000' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Budget' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add budget' }));
     await waitFor(() => expect(screen.getByText('Enter a budget name')).toBeInTheDocument());
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -81,7 +81,7 @@ describe('BudgetFormDialog', () => {
     );
     fireEvent.change(screen.getByLabelText('Budget name'), { target: { value: 'Monthly essentials' } });
     fireEvent.change(screen.getByLabelText('Budget amount'), { target: { value: '20000' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Budget' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add budget' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({ name: 'Monthly essentials', scope: 'overall', overallAmount: 20000 }),
@@ -102,7 +102,7 @@ describe('BudgetFormDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add category' }));
     const amountField = screen.getByLabelText('Amount');
     fireEvent.change(amountField, { target: { value: '5000' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Budget' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add budget' }));
 
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
@@ -123,7 +123,7 @@ describe('BudgetFormDialog', () => {
     fireEvent.mouseDown(screen.getByLabelText('Applies to'));
     fireEvent.click(screen.getByRole('option', { name: 'A limit per category' }));
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
-    fireEvent.click(screen.getByRole('button', { name: 'Add Budget' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add budget' }));
     await waitFor(() => expect(screen.getByText('Add at least one category')).toBeInTheDocument());
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -148,7 +148,7 @@ describe('BudgetFormDialog', () => {
     );
     fireEvent.change(screen.getByLabelText('Budget name'), { target: { value: 'Monthly essentials' } });
     fireEvent.change(screen.getByLabelText('Budget amount'), { target: { value: '20000' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Budget' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add budget' }));
     await waitFor(() => expect(screen.getByText('Network error')).toBeInTheDocument());
   });
 });

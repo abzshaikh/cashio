@@ -8,14 +8,14 @@ describe('ContributionFormDialog', () => {
     render(
       <ContributionFormDialog open goalName="Emergency Fund" onClose={vi.fn()} onSubmit={vi.fn()} />,
     );
-    expect(screen.getByText('Add money to "Emergency Fund"')).toBeInTheDocument();
+    expect(screen.getByText('Add money to “Emergency Fund”')).toBeInTheDocument();
   });
 
   it('requires a positive amount', async () => {
     const onSubmit = vi.fn();
     render(<ContributionFormDialog open goalName="Emergency Fund" onClose={vi.fn()} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '0' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add money' }));
     await waitFor(() =>
       expect(screen.getByText('Amount must be greater than zero')).toBeInTheDocument(),
     );
@@ -29,7 +29,7 @@ describe('ContributionFormDialog', () => {
     fireEvent.change(screen.getByLabelText('Note (optional)'), {
       target: { value: 'Diwali bonus' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add money' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({ amount: 5000, note: 'Diwali bonus' }),
@@ -41,7 +41,7 @@ describe('ContributionFormDialog', () => {
     const onSubmit = vi.fn().mockRejectedValue(new Error('Network error'));
     render(<ContributionFormDialog open goalName="Emergency Fund" onClose={vi.fn()} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '5000' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add money' }));
     await waitFor(() => expect(screen.getByText('Network error')).toBeInTheDocument());
   });
 

@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { renderWithProviders as render } from '../../test/renderWithProviders';
 import { NotificationProvider } from '../../context/NotificationContext';
-import { QuickAddFab } from './QuickAddFab';
+import { QuickAddButton } from './QuickAddButton';
 import type { Account } from '../../types/account';
 import type { ExpenseCategoryRecord } from '../../types/category';
 
@@ -60,10 +60,10 @@ const account: Account = {
   updatedAt: '',
 };
 
-function renderFab() {
+function renderButton() {
   render(
     <NotificationProvider>
-      <QuickAddFab />
+      <QuickAddButton />
     </NotificationProvider>,
   );
 }
@@ -81,34 +81,34 @@ beforeEach(() => {
   useExpenseCategoriesMock.mockReturnValue({ categories: [expenseCategory], error: null, reload: vi.fn() });
 });
 
-describe('QuickAddFab', () => {
+describe('QuickAddButton', () => {
   it('renders nothing when signed out', () => {
     useAuthMock.mockReturnValue({ user: null });
     const { container } = render(
       <NotificationProvider>
-        <QuickAddFab />
+        <QuickAddButton />
       </NotificationProvider>,
     );
     expect(container.querySelector('button')).not.toBeInTheDocument();
   });
 
-  it('renders a floating "+" button', () => {
-    renderFab();
-    expect(screen.getByLabelText('Quick add transaction')).toBeInTheDocument();
+  it('renders a labelled button', () => {
+    renderButton();
+    expect(screen.getByRole('button', { name: 'Add transaction' })).toBeInTheDocument();
   });
 
   it('opens the quick-add dialog when clicked', () => {
-    renderFab();
-    fireEvent.click(screen.getByLabelText('Quick add transaction'));
-    expect(screen.getByRole('heading', { name: 'Quick Add' })).toBeInTheDocument();
+    renderButton();
+    fireEvent.click(screen.getByRole('button', { name: 'Add transaction' }));
+    expect(screen.getByRole('heading', { name: 'Add transaction' })).toBeInTheDocument();
   });
 
   it('creates an expense, shows a success toast, and closes the dialog', async () => {
     createExpenseTransactionMock.mockResolvedValue('new-id');
-    renderFab();
-    fireEvent.click(screen.getByLabelText('Quick add transaction'));
+    renderButton();
+    fireEvent.click(screen.getByRole('button', { name: 'Add transaction' }));
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '250' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add expense' }));
 
     await waitFor(() =>
       expect(createExpenseTransactionMock).toHaveBeenCalledWith(
@@ -117,16 +117,16 @@ describe('QuickAddFab', () => {
       ),
     );
     await waitFor(() => expect(screen.getByText('Expense added')).toBeInTheDocument());
-    expect(screen.queryByRole('heading', { name: 'Quick Add' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Add transaction' })).not.toBeInTheDocument();
   });
 
   it('creates an income entry when the Income toggle is selected', async () => {
     createIncomeTransactionMock.mockResolvedValue('new-id');
-    renderFab();
-    fireEvent.click(screen.getByLabelText('Quick add transaction'));
+    renderButton();
+    fireEvent.click(screen.getByRole('button', { name: 'Add transaction' }));
     fireEvent.click(screen.getByRole('button', { name: 'Income' }));
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '5000' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add income' }));
 
     await waitFor(() =>
       expect(createIncomeTransactionMock).toHaveBeenCalledWith(

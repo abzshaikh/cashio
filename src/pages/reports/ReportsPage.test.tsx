@@ -88,18 +88,18 @@ beforeEach(() => {
 describe('ReportsPage', () => {
   it('shows a loading state while transactions are still loading', () => {
     setup(null);
-    expect(screen.getByText('Loading your reports…')).toBeInTheDocument();
+    expect(screen.getByText('Loading reports')).toBeInTheDocument();
   });
 
   it('shows an error state when the subscription fails', () => {
     setup('error');
-    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.getByText('We couldn’t load this')).toBeInTheDocument();
   });
 
   it('shows income, expenses and net for the current month', () => {
     setup();
-    expect(screen.getByText('Income')).toBeInTheDocument();
-    expect(screen.getByText('Expenses')).toBeInTheDocument();
+    expect(screen.getAllByText('Income').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Spending').length).toBeGreaterThan(0);
     expect(screen.getByText('Net')).toBeInTheDocument();
   });
 
@@ -110,14 +110,14 @@ describe('ReportsPage', () => {
 
   it('shows an empty message when there are no expenses for the month', () => {
     setup([income]);
-    expect(screen.getByText(/No expenses recorded for/)).toBeInTheDocument();
+    expect(screen.getByText(/No spending recorded for/)).toBeInTheDocument();
   });
 
   it('navigates to the previous month and disables "Next month" at the current month', () => {
     setup();
-    const nextButton = screen.getByLabelText('Next month');
+    const nextButton = screen.getByLabelText('Show next month');
     expect(nextButton).toBeDisabled();
-    fireEvent.click(screen.getByLabelText('Previous month'));
+    fireEvent.click(screen.getByLabelText('Show previous month'));
     expect(nextButton).not.toBeDisabled();
   });
 });

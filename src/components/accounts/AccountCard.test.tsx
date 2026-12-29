@@ -25,8 +25,9 @@ describe('AccountCard', () => {
     render(<AccountCard account={account} onEdit={vi.fn()} onDelete={vi.fn()} />);
     expect(screen.getByText('Main Checking')).toBeInTheDocument();
     expect(screen.getByText(/Test Bank/)).toBeInTheDocument();
-    expect(screen.getByText('Active')).toBeInTheDocument();
-    expect(screen.getByText('•••• 7890')).toBeInTheDocument();
+    // Only the unusual states are worth a label.
+    expect(screen.queryByText('Active')).not.toBeInTheDocument();
+    expect(screen.getByText(/•••• 7890/)).toBeInTheDocument();
     expect(screen.getByText(/1,500/)).toBeInTheDocument();
   });
 
@@ -34,7 +35,7 @@ describe('AccountCard', () => {
     const onEdit = vi.fn();
     render(<AccountCard account={account} onEdit={onEdit} onDelete={vi.fn()} />);
     fireEvent.click(screen.getByLabelText('Actions for Main Checking'));
-    fireEvent.click(screen.getByText('Edit'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit account' }));
     expect(onEdit).toHaveBeenCalledWith(account);
   });
 
@@ -42,7 +43,7 @@ describe('AccountCard', () => {
     const onDelete = vi.fn();
     render(<AccountCard account={account} onEdit={vi.fn()} onDelete={onDelete} />);
     fireEvent.click(screen.getByLabelText('Actions for Main Checking'));
-    fireEvent.click(screen.getByText('Delete'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete account' }));
     expect(onDelete).toHaveBeenCalledWith(account);
   });
 

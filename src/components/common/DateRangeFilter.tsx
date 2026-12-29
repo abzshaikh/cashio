@@ -32,8 +32,8 @@ export function DateRangeFilter({ value, onChange, label = 'Date range' }: DateR
   };
 
   return (
-    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: { sm: 'center' } }}>
-      <FormControl size="small" sx={{ minWidth: 180 }}>
+    <Stack spacing={2}>
+      <FormControl fullWidth>
         <InputLabel id="date-range-preset-label">{label}</InputLabel>
         <Select
           labelId="date-range-preset-label"
@@ -50,20 +50,22 @@ export function DateRangeFilter({ value, onChange, label = 'Date range' }: DateR
       </FormControl>
 
       {value.preset === 'custom' && (
-        <>
+        <Stack direction="row" spacing={2}>
           <DatePicker
             label="From"
             value={value.customStart}
             onChange={(date) => onChange({ ...value, customStart: date })}
-            slotProps={{ textField: { size: 'small' } }}
+            format="d MMM yyyy"
+            slotProps={{ textField: { fullWidth: true } }}
           />
           <DatePicker
             label="To"
             value={value.customEnd}
             onChange={(date) => onChange({ ...value, customEnd: date })}
-            slotProps={{ textField: { size: 'small' } }}
+            format="d MMM yyyy"
+            slotProps={{ textField: { fullWidth: true } }}
           />
-        </>
+        </Stack>
       )}
     </Stack>
   );

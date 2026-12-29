@@ -50,7 +50,7 @@ describe('GoalCard', () => {
   it('renders the goal name, category, and current/target amounts', () => {
     renderCard({ contributions: [makeContribution({ amount: 400 })] });
     expect(screen.getByText('Rainy Day Fund')).toBeInTheDocument();
-    expect(screen.getByText('40.0%')).toBeInTheDocument();
+    expect(screen.getByText('40.0% saved')).toBeInTheDocument();
   });
 
   it('shows "No target date" when the goal has none', () => {
@@ -89,7 +89,7 @@ describe('GoalCard', () => {
     const onEdit = vi.fn();
     renderCard({ onEdit });
     fireEvent.click(screen.getByLabelText('Actions for Rainy Day Fund'));
-    fireEvent.click(screen.getByText('Edit'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit goal' }));
     expect(onEdit).toHaveBeenCalledWith(goal);
   });
 
@@ -97,7 +97,7 @@ describe('GoalCard', () => {
     const onDelete = vi.fn();
     renderCard({ onDelete });
     fireEvent.click(screen.getByLabelText('Actions for Rainy Day Fund'));
-    fireEvent.click(screen.getByText('Delete'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete goal' }));
     expect(onDelete).toHaveBeenCalledWith(goal);
   });
 
@@ -117,7 +117,7 @@ describe('GoalCard', () => {
     fireEvent.click(screen.getByRole('button', { name: /Show 1 contribution/ }));
     expect(screen.getByText(/Birthday money/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByLabelText(/Delete contribution of 250/));
+    fireEvent.click(screen.getByLabelText(/Delete contribution of .*2\.5/));
     expect(onDeleteContribution).toHaveBeenCalledWith(contribution);
 
     fireEvent.click(screen.getByRole('button', { name: /Hide 1 contribution/ }));

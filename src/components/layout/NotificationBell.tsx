@@ -1,18 +1,16 @@
 import { useState, type MouseEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Badge from '@mui/material/Badge';
-import IconButton from '@mui/material/IconButton';
-import Tooltip from '@mui/material/Tooltip';
 import Popover from '@mui/material/Popover';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import ButtonBase from '@mui/material/ButtonBase';
 import Button from '@mui/material/Button';
-import Divider from '@mui/material/Divider';
-import CircleIcon from '@mui/icons-material/Circle';
-import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined';
+import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
-import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
+import { IconAction } from '../common/IconAction';
+import { visuallyHidden } from '../../utils/visuallyHidden';
 import { useNotifications } from '../../hooks/useNotifications';
 import { useNotification } from '../../context/NotificationContext';
 import {
@@ -57,7 +55,7 @@ export function NotificationBell() {
       try {
         await markNotificationRead(notification.id);
       } catch {
-        notifyError('Failed to mark notification as read.');
+        notifyError('We couldn’t mark that as read. Check your connection and try again.');
       }
     }
     if (notification.actionPath) navigate(notification.actionPath);
@@ -68,7 +66,7 @@ export function NotificationBell() {
     try {
       await deleteNotification(notification.id);
     } catch {
-      notifyError('Failed to delete notification.');
+      notifyError('We couldn’t delete notification. Check your connection and try again.');
     }
   };
 
@@ -76,115 +74,138 @@ export function NotificationBell() {
     try {
       await markAllNotificationsRead(list);
     } catch {
-      notifyError('Failed to mark all notifications as read.');
+      notifyError('We couldn’t mark them all as read. Check your connection and try again.');
     }
   };
 
   return (
     <>
-      <Tooltip title="Notifications">
-        <IconButton aria-label="Notifications" onClick={handleOpen}>
-          <Badge badgeContent={unreadCount} color="error" max={99}>
-            <NotificationsNoneOutlinedIcon />
-          </Badge>
-        </IconButton>
-      </Tooltip>
+      <IconAction
+        label="Show notifications"
+        ariaLabel={unreadCount > 0 ? `Notifications, ${unreadCount > 99 ? '99+' : unreadCount} unread` : 'Notifications'}
+        aria-haspopup="dialog"
+        aria-expanded={Boolean(anchorEl) || undefined}
+        onClick={handleOpen}
+      >
+        <Badge badgeContent={unreadCount} color="error" max={99}>
+          <NotificationsNoneOutlinedIcon />
+        </Badge>
+      </IconAction>
       <Popover
         open={Boolean(anchorEl)}
         anchorEl={anchorEl}
         onClose={handleClose}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+        slotProps={{ paper: { role: 'dialog', 'aria-label': 'Notifications', sx: { width: 384, maxWidth: 'calc(100vw - 32px)' } } }}
       >
-        <Box sx={{ width: 360, maxWidth: '90vw' }}>
-          <Stack
-            direction="row"
-            sx={{ alignItems: 'center', justifyContent: 'space-between', px: 2, py: 1.5 }}
-          >
-            <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-              Notifications
-            </Typography>
-            <Button size="small" disabled={unreadCount === 0} onClick={handleMarkAllRead}>
-              Mark all as read
-            </Button>
-          </Stack>
-          <Divider />
+        <Stack
+          direction="row"
+          sx={{
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            pl: 2,
+            pr: 1,
+            py: 1,
+            borderBottom: 1,
+            borderColor: 'divider',
+          }}
+        >
+          <Typography variant="h4" component="h2">
+            Notifications
+          </Typography>
+          <Button size="small" disabled={unreadCount === 0} onClick={handleMarkAllRead}>
+            Mark all as read
+          </Button>
+        </Stack>
 
-          {visible.length === 0 ? (
-            <Box sx={{ px: 2, py: 4, textAlign: 'center' }}>
-              <TaskAltOutlinedIcon color="disabled" sx={{ fontSize: 32, mb: 1 }} />
-              <Typography variant="body2" color="text.secondary">
-                You're all caught up — nothing to show here yet.
-              </Typography>
-            </Box>
-          ) : (
-            <Stack sx={{ maxHeight: 420, overflowY: 'auto' }} divider={<Divider />}>
-              {visible.map((notification) => (
-                <Stack
-                  key={notification.id}
-                  direction="row"
-                  spacing={1}
+        {visible.length === 0 ? (
+          <Box sx={{ px: 3, py: 4, textAlign: 'center' }}>
+            <Typography variant="h4" component="p">
+              You’re all caught up
+            </Typography>
+            <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>
+              Alerts about budgets, bills and unusual spending show up here.
+            </Typography>
+          </Box>
+        ) : (
+          <Box component="ul" sx={{ maxHeight: 420, overflowY: 'auto', listStyle: 'none', m: 0, p: 0 }}>
+            {visible.map((notification) => (
+              <Box
+                component="li"
+                key={notification.id}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  '& + &': { borderTop: 1, borderColor: 'divider' },
+                }}
+              >
+                <ButtonBase
                   onClick={() => handleSelect(notification)}
                   sx={{
-                    px: 2,
-                    py: 1.25,
+                    flex: 1,
+                    minWidth: 0,
+                    display: 'flex',
                     alignItems: 'flex-start',
-                    cursor: 'pointer',
-                    bgcolor: notification.read ? 'transparent' : 'action.hover',
-                    '&:hover': { bgcolor: 'action.selected' },
+                    justifyContent: 'flex-start',
+                    gap: 1.5,
+                    pl: 2,
+                    py: 1.5,
+                    textAlign: 'left',
+                    '&:hover': { bgcolor: 'action.hover' },
+                    '&:focus-visible': { outlineOffset: '-2px' },
                   }}
                 >
-                  <CircleIcon
+                  <Box
+                    aria-hidden
                     sx={{
-                      fontSize: 10,
+                      width: 8,
+                      height: 8,
                       mt: 0.75,
                       flexShrink: 0,
-                      color: notification.read
+                      borderRadius: '50%',
+                      bgcolor: notification.read
                         ? 'transparent'
                         : `${INSIGHT_SEVERITY_META[notification.severity].alertSeverity}.main`,
                     }}
                   />
-                  <Box sx={{ minWidth: 0, flex: 1 }}>
-                    <Typography
-                      variant="body2"
-                      noWrap
-                      sx={{ fontWeight: notification.read ? 400 : 600 }}
-                    >
+                  <Box sx={{ minWidth: 0 }}>
+                    {!notification.read && <span style={visuallyHidden}>Unread: </span>}
+                    <Typography variant="body2" sx={{ fontWeight: notification.read ? 400 : 600 }}>
                       {notification.title}
                     </Typography>
-                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }} noWrap>
+                    <Typography variant="body2" color="textSecondary">
                       {notification.message}
                     </Typography>
-                    <Typography variant="caption" color="text.disabled">
+                    <Typography variant="caption" color="textSecondary" component="p" sx={{ mt: 0.5 }}>
                       {formatRelative(notification.createdAt)}
                     </Typography>
                   </Box>
-                  <IconButton
-                    size="small"
-                    aria-label={`Delete notification: ${notification.title}`}
-                    onClick={(event) => handleDelete(event, notification)}
-                    sx={{ flexShrink: 0 }}
-                  >
-                    <DeleteOutlineOutlinedIcon fontSize="small" />
-                  </IconButton>
-                </Stack>
-              ))}
-            </Stack>
-          )}
-
-          <Divider />
-          <Box sx={{ px: 1, py: 0.5 }}>
-            <Button
-              size="small"
-              fullWidth
-              onClick={() => {
-                handleClose();
-                navigate('/insights');
-              }}
-            >
-              View all insights
-            </Button>
+                </ButtonBase>
+                <IconAction
+                  label="Delete notification"
+                  ariaLabel={`Delete notification: ${notification.title}`}
+                  size="small"
+                  onClick={(event) => handleDelete(event, notification)}
+                  sx={{ m: 1 }}
+                >
+                  <CloseOutlinedIcon fontSize="small" />
+                </IconAction>
+              </Box>
+            ))}
           </Box>
+        )}
+
+        <Box sx={{ p: 1, borderTop: 1, borderColor: 'divider' }}>
+          <Button
+            fullWidth
+            onClick={() => {
+              handleClose();
+              navigate('/insights');
+            }}
+          >
+            View all insights
+          </Button>
         </Box>
       </Popover>
     </>

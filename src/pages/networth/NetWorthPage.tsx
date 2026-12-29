@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import Box from '@mui/material/Box';
-import Stack from '@mui/material/Stack';
 import Grid from '@mui/material/Grid';
-import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
-import RequestQuoteOutlinedIcon from '@mui/icons-material/RequestQuoteOutlined';
-import TrendingUpOutlinedIcon from '@mui/icons-material/TrendingUpOutlined';
+import Tab from '@mui/material/Tab';
+import Tabs from '@mui/material/Tabs';
+import { StatStrip } from '../../components/common/StatCard';
 import { PageHeader } from '../../components/common/PageHeader';
 import { LoadingState } from '../../components/common/LoadingState';
 import { ErrorState } from '../../components/common/ErrorState';
-import { StatCard } from '../../components/common/StatCard';
 import { CurrencyText } from '../../components/common/CurrencyText';
 import { AssetsSection } from '../../components/networth/AssetsSection';
 import { LiabilitiesSection } from '../../components/networth/LiabilitiesSection';
@@ -39,6 +37,15 @@ import type { AssetFormValues } from '../../schemas/assetSchemas';
 import type { LiabilityFormValues } from '../../schemas/liabilitySchemas';
 import type { Asset } from '../../types/asset';
 import type { Liability } from '../../types/liability';
+import { getActionErrorMessage } from '../../utils/errorMessages';
+
+type NetWorthTab = 'overview' | 'assets' | 'liabilities';
+
+const TABS: { value: NetWorthTab; label: string }[] = [
+  { value: 'overview', label: 'Overview' },
+  { value: 'assets', label: 'Other assets' },
+  { value: 'liabilities', label: 'Other liabilities' },
+];
 
 type AssetDialogState = { mode: 'create' } | { mode: 'edit'; asset: Asset } | null;
 type LiabilityDialogState = { mode: 'create' } | { mode: 'edit'; liability: Liability } | null;
@@ -72,6 +79,7 @@ export function NetWorthPage() {
   const [liabilitiesError, setLiabilitiesError] = useState<Error | null>(null);
   const [liabilitiesReloadKey, setLiabilitiesReloadKey] = useState(0);
 
+  const [tab, setTab] = useState<NetWorthTab>('overview');
   const [assetDialog, setAssetDialog] = useState<AssetDialogState>(null);
   const [liabilityDialog, setLiabilityDialog] = useState<LiabilityDialogState>(null);
 
@@ -124,9 +132,9 @@ export function NetWorthPage() {
 
   const handleDeleteAsset = async (asset: Asset) => {
     const confirmed = await confirm({
-      title: 'Delete asset?',
-      message: `This permanently removes "${asset.label}" from your net worth.`,
-      confirmLabel: 'Delete',
+      title: `Delete asset “${asset.label}”?`,
+      message: 'It’s removed for good and no longer counts towards your net worth.',
+      confirmLabel: 'Delete asset',
       destructive: true,
     });
     if (!confirmed) return;
@@ -134,7 +142,7 @@ export function NetWorthPage() {
       await deleteAsset(asset.id);
       success('Asset deleted');
     } catch (error) {
-      notifyError(error instanceof Error ? error.message : 'Failed to delete asset.');
+      notifyError(getActionErrorMessage(error, 'We couldn’t delete asset. Check your connection and try again.'));
     }
   };
 
@@ -152,9 +160,9 @@ export function NetWorthPage() {
 
   const handleDeleteLiability = async (liability: Liability) => {
     const confirmed = await confirm({
-      title: 'Delete liability?',
-      message: `This permanently removes "${liability.label}" from your net worth.`,
-      confirmLabel: 'Delete',
+      title: `Delete liability “${liability.label}”?`,
+      message: 'It’s removed for good and no longer counts against your net worth.',
+      confirmLabel: 'Delete liability',
       destructive: true,
     });
     if (!confirmed) return;
@@ -162,7 +170,7 @@ export function NetWorthPage() {
       await deleteLiability(liability.id);
       success('Liability deleted');
     } catch (error) {
-      notifyError(error instanceof Error ? error.message : 'Failed to delete liability.');
+      notifyError(getActionErrorMessage(error, 'We couldn’t delete liability. Check your connection and try again.'));
     }
   };
 
@@ -186,16 +194,15 @@ export function NetWorthPage() {
         }
       : undefined;
 
+  const currency = profile?.currency;
+
   return (
     <Box>
-      <PageHeader
-        title="Net Worth"
-        subtitle="What you own minus what you owe, as of today — reflects your current account balances and any assets or liabilities you track manually."
-      />
+      <PageHeader title="Net worth" subtitle="What you own minus what you owe, as of today." />
 
       {loadError && (
         <ErrorState
-          description={loadError.message}
+          error={loadError}
           onRetry={() => {
             reloadAccounts();
             reloadDebts();
@@ -204,76 +211,77 @@ export function NetWorthPage() {
         />
       )}
 
-      {!loadError && stillLoading && <LoadingState message="Loading net worth…" />}
+      {!loadError && stillLoading && <LoadingState message="Loading net worth" shape="dashboard" />}
 
       {!loadError && !stillLoading && (
-        <Stack spacing={3}>
-          <Grid container spacing={2}>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <StatCard
-                label="Total Assets"
-                value={<CurrencyText amount={summary.totalAssets} currency={profile?.currency} component="span" />}
-                icon={AccountBalanceWalletOutlinedIcon}
-                color="success"
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <StatCard
-                label="Total Liabilities"
-                value={<CurrencyText amount={summary.totalLiabilities} currency={profile?.currency} component="span" />}
-                icon={RequestQuoteOutlinedIcon}
-                color="error"
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <StatCard
-                label="Net Worth"
-                value={<CurrencyText amount={summary.netWorth} currency={profile?.currency} component="span" />}
-                icon={TrendingUpOutlinedIcon}
-                color={summary.netWorth >= 0 ? 'success' : 'error'}
-              />
-            </Grid>
-          </Grid>
-
-          <Grid container spacing={2}>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <NetWorthBreakdownCard
-                title="Assets breakdown"
-                entries={assetBreakdown}
-                currency={profile?.currency}
-                emptyMessage="No assets tracked yet."
-              />
-            </Grid>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <NetWorthBreakdownCard
-                title="Liabilities breakdown"
-                entries={liabilityBreakdown}
-                currency={profile?.currency}
-                emptyMessage="No liabilities tracked yet."
-              />
-            </Grid>
-          </Grid>
-
-          <AssetsSection
-            assets={assets}
-            error={assetsError}
-            currency={profile?.currency}
-            onAdd={() => setAssetDialog({ mode: 'create' })}
-            onEdit={(asset) => setAssetDialog({ mode: 'edit', asset })}
-            onDelete={handleDeleteAsset}
-            onRetry={() => setAssetsReloadKey((k) => k + 1)}
+        <>
+          <StatStrip
+            items={[
+              { label: 'Net worth', value: <CurrencyText amount={summary.netWorth} currency={currency} /> },
+              { label: 'Total assets', value: <CurrencyText amount={summary.totalAssets} currency={currency} /> },
+              {
+                label: 'Total liabilities',
+                value: <CurrencyText amount={summary.totalLiabilities} currency={currency} />,
+              },
+            ]}
           />
 
-          <LiabilitiesSection
-            liabilities={liabilities}
-            error={liabilitiesError}
-            currency={profile?.currency}
-            onAdd={() => setLiabilityDialog({ mode: 'create' })}
-            onEdit={(liability) => setLiabilityDialog({ mode: 'edit', liability })}
-            onDelete={handleDeleteLiability}
-            onRetry={() => setLiabilitiesReloadKey((k) => k + 1)}
-          />
-        </Stack>
+          <Tabs
+            value={tab}
+            onChange={(_event, next: NetWorthTab) => setTab(next)}
+            aria-label="Net worth sections"
+            sx={{ mt: 4, mb: 3 }}
+          >
+            {TABS.map(({ value, label }) => (
+              <Tab key={value} value={value} label={label} id={`net-worth-tab-${value}`} aria-controls="net-worth-panel" />
+            ))}
+          </Tabs>
+
+          <Box role="tabpanel" id="net-worth-panel" aria-labelledby={`net-worth-tab-${tab}`}>
+            {tab === 'overview' && (
+              <Grid container spacing={3}>
+                <Grid size={{ xs: 12, md: 6 }}>
+                  <NetWorthBreakdownCard
+                    title="What you own"
+                    entries={assetBreakdown}
+                    currency={currency}
+                    emptyMessage="Nothing yet. Accounts with money in them show up here."
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, md: 6 }}>
+                  <NetWorthBreakdownCard
+                    title="What you owe"
+                    entries={liabilityBreakdown}
+                    currency={currency}
+                    emptyMessage="Nothing owed. Card balances and debts show up here."
+                  />
+                </Grid>
+              </Grid>
+            )}
+            {tab === 'assets' && (
+              <AssetsSection
+                assets={assets}
+                error={assetsError}
+                currency={currency}
+                onAdd={() => setAssetDialog({ mode: 'create' })}
+                onEdit={(asset) => setAssetDialog({ mode: 'edit', asset })}
+                onDelete={handleDeleteAsset}
+                onRetry={() => setAssetsReloadKey((k) => k + 1)}
+              />
+            )}
+            {tab === 'liabilities' && (
+              <LiabilitiesSection
+                liabilities={liabilities}
+                error={liabilitiesError}
+                currency={currency}
+                onAdd={() => setLiabilityDialog({ mode: 'create' })}
+                onEdit={(liability) => setLiabilityDialog({ mode: 'edit', liability })}
+                onDelete={handleDeleteLiability}
+                onRetry={() => setLiabilitiesReloadKey((k) => k + 1)}
+              />
+            )}
+          </Box>
+        </>
       )}
 
       <AssetFormDialog

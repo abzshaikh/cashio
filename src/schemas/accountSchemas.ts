@@ -16,14 +16,14 @@ import { ACCOUNT_STATUSES, ACCOUNT_TYPES } from '../types/account';
  */
 export const accountFormSchema = z
   .object({
-    name: z.string().min(1, 'Account name is required').max(80),
+    name: z.string().min(1, 'Enter an account name').max(80),
     type: z.enum(ACCOUNT_TYPES),
     institution: z.string().max(80),
     accountNumber: z.string().max(60),
     openingBalance: z.coerce
       .number({ error: 'Enter a valid amount' })
       .finite('Enter a valid amount'),
-    currency: z.string().min(1, 'Currency is required'),
+    currency: z.string().min(1, 'Choose a currency'),
     status: z.enum(ACCOUNT_STATUSES),
     notes: z.string().max(500),
     creditLimit: z.coerce

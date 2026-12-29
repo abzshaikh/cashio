@@ -36,7 +36,6 @@ describe('registerSchema', () => {
     lastName: 'Lovelace',
     email: 'ada@example.com',
     password: 'Password1',
-    confirmPassword: 'Password1',
   };
 
   it('accepts valid registration details', () => {
@@ -47,7 +46,6 @@ describe('registerSchema', () => {
     const result = registerSchema.safeParse({
       ...base,
       password: 'password1',
-      confirmPassword: 'password1',
     });
     expect(result.success).toBe(false);
   });
@@ -56,20 +54,8 @@ describe('registerSchema', () => {
     const result = registerSchema.safeParse({
       ...base,
       password: 'Pw1',
-      confirmPassword: 'Pw1',
     });
     expect(result.success).toBe(false);
-  });
-
-  it('rejects mismatched password confirmation', () => {
-    const result = registerSchema.safeParse({
-      ...base,
-      confirmPassword: 'Different1',
-    });
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.error.issues[0]?.path).toContain('confirmPassword');
-    }
   });
 
   it('requires first and last name', () => {

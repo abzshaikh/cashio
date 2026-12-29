@@ -2,24 +2,20 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Grid from '@mui/material/Grid';
-import Chip from '@mui/material/Chip';
-import IconButton from '@mui/material/IconButton';
-import Stack from '@mui/material/Stack';
-import Tooltip from '@mui/material/Tooltip';
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import PauseCircleOutlineOutlinedIcon from '@mui/icons-material/PauseCircleOutlineOutlined';
 import PlayCircleOutlineOutlinedIcon from '@mui/icons-material/PlayCircleOutlineOutlined';
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
-import SubscriptionsOutlinedIcon from '@mui/icons-material/SubscriptionsOutlined';
-import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
-import EventRepeatOutlinedIcon from '@mui/icons-material/EventRepeatOutlined';
+import Paper from '@mui/material/Paper';
+import { NarrowRow } from '../../components/common/NarrowRow';
+import { RowMenu } from '../../components/common/RowMenu';
+import { SearchField } from '../../components/common/SearchField';
+import { SummaryLine } from '../../components/common/SummaryLine';
 import { PageHeader } from '../../components/common/PageHeader';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
-import { StatCard } from '../../components/common/StatCard';
 import { DataTable, type DataTableColumn } from '../../components/common/DataTable';
 import { CurrencyText } from '../../components/common/CurrencyText';
 import { RecurringTransactionFormDialog } from '../../components/recurring/RecurringTransactionFormDialog';
@@ -44,6 +40,7 @@ import type { RecurringTransactionFormValues } from '../../schemas/recurringTran
 import { defaultRecurringTransactionFormValues } from '../../schemas/recurringTransactionSchemas';
 import type { Account } from '../../types/account';
 import type { RecurringExpenseRule, RecurringTransaction } from '../../types/recurringTransaction';
+import { getActionErrorMessage } from '../../utils/errorMessages';
 
 /**
  * A specialized, expense-only view over the same `recurringTransactions`
@@ -66,6 +63,7 @@ export function SubscriptionsPage() {
   const [loadError, setLoadError] = useState<Error | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
+  const [query, setQuery] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingRule, setEditingRule] = useState<RecurringExpenseRule | null>(null);
 
@@ -146,10 +144,10 @@ export function SubscriptionsPage() {
 
   const handleDelete = async (rule: RecurringExpenseRule) => {
     const confirmed = await confirm({
-      title: 'Delete subscription?',
+      title: `Delete subscription “${getName(rule)}”?`,
       message:
-        'This stops future transactions from being generated. Transactions already created from it are not affected.',
-      confirmLabel: 'Delete',
+        'No more charges are added from it here. This doesn’t cancel the service itself, and past charges stay in your history.',
+      confirmLabel: 'Delete subscription',
       destructive: true,
     });
     if (!confirmed) return;
@@ -157,7 +155,7 @@ export function SubscriptionsPage() {
       await deleteRecurringTransaction(rule.id);
       success('Subscription deleted');
     } catch (error) {
-      notifyError(error instanceof Error ? error.message : 'Failed to delete subscription.');
+      notifyError(getActionErrorMessage(error, 'We couldn’t delete subscription. Check your connection and try again.'));
     }
   };
 
@@ -166,7 +164,7 @@ export function SubscriptionsPage() {
       await setRecurringTransactionActive(rule.id, !rule.isActive);
       success(rule.isActive ? 'Subscription paused' : 'Subscription resumed');
     } catch (error) {
-      notifyError(error instanceof Error ? error.message : 'Failed to update subscription.');
+      notifyError(getActionErrorMessage(error, 'We couldn’t update subscription. Check your connection and try again.'));
     }
   };
 
@@ -199,44 +197,56 @@ export function SubscriptionsPage() {
         category: categories?.[0]?.slug ?? '',
       };
 
+  const getCategory = (row: RecurringExpenseRule): string => {
+    const category = getCategoryLabel(categories ?? [], row.category);
+    if (!row.subcategory) return category;
+    return `${category} · ${getSubcategoryLabel(categories ?? [], row.category, row.subcategory)}`;
+  };
+  const getName = (row: RecurringExpenseRule): string => row.merchant || row.description || getCategory(row);
+  const getFrequency = (row: RecurringExpenseRule): string =>
+    recurringFrequencyMeta[row.frequency]?.label ?? row.frequency;
+
+  const renderMenu = (row: RecurringExpenseRule) => (
+    <RowMenu
+      label={`Actions for ${getName(row)}`}
+      items={[
+        {
+          label: row.isActive ? 'Pause subscription' : 'Resume subscription',
+          icon: row.isActive ? PauseCircleOutlineOutlinedIcon : PlayCircleOutlineOutlinedIcon,
+          onSelect: () => handleToggleActive(row),
+        },
+        { label: 'Edit subscription', icon: EditOutlinedIcon, onSelect: () => openEditDialog(row) },
+        {
+          label: 'Delete subscription',
+          icon: DeleteOutlineOutlinedIcon,
+          onSelect: () => handleDelete(row),
+          destructive: true,
+        },
+      ]}
+    />
+  );
+
   const columns: DataTableColumn<RecurringExpenseRule>[] = [
     {
       id: 'merchant',
       header: 'Service',
-      render: (row) => row.merchant || '—',
+      primary: true,
+      render: getName,
+      secondary: (row) => (getCategory(row) === getName(row) ? null : getCategory(row)),
     },
+    { id: 'account', header: 'Account', render: (row) => accountsById[row.accountId]?.name ?? 'Deleted account' },
+    { id: 'frequency', header: 'Billed', render: getFrequency },
     {
-      id: 'category',
-      header: 'Category',
-      render: (row) => {
-        const label = getCategoryLabel(categories ?? [], row.category);
-        if (!row.subcategory) return label;
-        return `${label} → ${getSubcategoryLabel(categories ?? [], row.category, row.subcategory)}`;
-      },
-    },
-    {
-      id: 'account',
-      header: 'Account',
-      render: (row) => accountsById[row.accountId]?.name ?? '—',
-    },
-    {
-      id: 'frequency',
-      header: 'Billing cycle',
-      render: (row) => recurringFrequencyMeta[row.frequency]?.label ?? row.frequency,
-    },
-    {
-      id: 'amount',
-      header: 'Amount',
-      align: 'right',
-      accessor: (row) => row.amount,
+      id: 'nextOccurrence',
+      header: 'Next billing',
+      accessor: (row) => row.nextOccurrence,
       sortable: true,
-      render: (row) => (
-        <CurrencyText amount={row.amount} currency={accountsById[row.accountId]?.currency} />
-      ),
+      noWrap: true,
+      render: (row) => (row.isActive ? formatDate(row.nextOccurrence) : 'Paused'),
     },
     {
       id: 'monthlyEquivalent',
-      header: 'Monthly cost',
+      header: 'Per month',
       align: 'right',
       accessor: (row) => normalizeToMonthly(row.amount, row.frequency),
       sortable: true,
@@ -249,50 +259,30 @@ export function SubscriptionsPage() {
       ),
     },
     {
-      id: 'nextOccurrence',
-      header: 'Next billing',
-      accessor: (row) => row.nextOccurrence,
-      sortable: true,
-      render: (row) =>
-        row.isActive ? formatDate(row.nextOccurrence) : <Chip label="Paused" size="small" />,
-    },
-    {
-      id: 'actions',
-      header: '',
+      id: 'amount',
+      header: 'Amount',
       align: 'right',
+      accessor: (row) => row.amount,
+      sortable: true,
       render: (row) => (
-        <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'flex-end' }}>
-          <Tooltip title={row.isActive ? 'Pause' : 'Resume'}>
-            <IconButton
-              size="small"
-              aria-label={row.isActive ? 'Pause subscription' : 'Resume subscription'}
-              onClick={() => handleToggleActive(row)}
-            >
-              {row.isActive ? (
-                <PauseCircleOutlineOutlinedIcon fontSize="small" />
-              ) : (
-                <PlayCircleOutlineOutlinedIcon fontSize="small" />
-              )}
-            </IconButton>
-          </Tooltip>
-          <IconButton size="small" aria-label="Edit subscription" onClick={() => openEditDialog(row)}>
-            <EditOutlinedIcon fontSize="small" />
-          </IconButton>
-          <IconButton size="small" aria-label="Delete subscription" onClick={() => handleDelete(row)}>
-            <DeleteOutlineOutlinedIcon fontSize="small" />
-          </IconButton>
-        </Stack>
+        <CurrencyText amount={row.amount} currency={accountsById[row.accountId]?.currency} sx={{ fontWeight: 600 }} />
       ),
     },
+    { id: 'actions', header: '', align: 'right', width: 72, render: renderMenu },
   ];
 
   const noAccountsYet = accounts !== null && accounts.length === 0;
+  const needle = query.trim().toLowerCase();
+  const visibleSubscriptions = subscriptions.filter((row) =>
+    `${getName(row)} ${getCategory(row)} ${row.description} ${row.notes}`.toLowerCase().includes(needle),
+  );
+  const hasSubscriptions = subscriptions.length > 0;
 
   return (
     <Box>
       <PageHeader
         title="Subscriptions"
-        subtitle="Every recurring expense you've flagged as a subscription, with what it's costing you."
+        subtitle="Services that bill you on a schedule, and what they add up to."
         actions={
           <Button
             variant="contained"
@@ -300,61 +290,73 @@ export function SubscriptionsPage() {
             onClick={openCreateDialog}
             disabled={noAccountsYet}
           >
-            Add Subscription
+            Add subscription
           </Button>
+        }
+        meta={
+          hasSubscriptions ? (
+            <SummaryLine
+              items={[
+                { label: 'Monthly cost', value: <CurrencyText amount={totals.monthlyTotal} currency={currency} /> },
+                { label: 'Yearly cost', value: <CurrencyText amount={totals.yearlyTotal} currency={currency} /> },
+                { label: 'Active subscriptions', value: totals.activeCount },
+              ]}
+            />
+          ) : undefined
         }
       />
 
-      {loadError && (
-        <ErrorState description={loadError.message} onRetry={() => setReloadKey((k) => k + 1)} />
-      )}
+      {loadError && <ErrorState error={loadError} onRetry={() => setReloadKey((k) => k + 1)} />}
 
       {!loadError && noAccountsYet && (
-        <EmptyState
-          icon={<AccountBalanceWalletOutlinedIcon fontSize="inherit" />}
-          title="Add an account first"
-          description="A subscription needs an account to post its generated transactions to."
-          actionLabel="Add Account"
-          onAction={() => navigate('/accounts')}
-        />
+        <Paper variant="outlined" sx={{ borderRadius: 1.5 }}>
+          <EmptyState
+            icon={<AccountBalanceWalletOutlinedIcon fontSize="inherit" />}
+            title="Add an account first"
+            description="A subscription needs an account to post its charges to."
+            actionLabel="Add account"
+            onAction={() => navigate('/accounts')}
+          />
+        </Paper>
       )}
 
       {!loadError && !noAccountsYet && (
         <>
-          <Grid container spacing={2} sx={{ mb: 3 }}>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <StatCard
-                label="Monthly cost"
-                value={<CurrencyText amount={totals.monthlyTotal} currency={currency} />}
-                icon={CalendarMonthOutlinedIcon}
-                color="primary"
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <StatCard
-                label="Yearly cost"
-                value={<CurrencyText amount={totals.yearlyTotal} currency={currency} />}
-                icon={EventRepeatOutlinedIcon}
-                color="secondary"
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <StatCard
-                label="Active subscriptions"
-                value={totals.activeCount}
-                icon={SubscriptionsOutlinedIcon}
-                color="success"
-              />
-            </Grid>
-          </Grid>
-
+          <Box sx={{ mb: 2 }}>
+            <SearchField label="Search subscriptions" value={query} onChange={setQuery} />
+          </Box>
           <DataTable
             columns={columns}
-            rows={subscriptions}
+            rows={visibleSubscriptions}
             getRowId={(row) => row.id}
             loading={rules === null || accounts === null}
-            emptyTitle="No subscriptions yet"
-            emptyDescription='Add one here, or flag any expense on the Recurring page as "This is a subscription" and it will show up here automatically.'
+            loadingMessage="Loading subscriptions"
+            onRowClick={openEditDialog}
+            defaultSort={{ columnId: 'nextOccurrence', order: 'asc' }}
+            renderNarrowRow={(row) => (
+              <NarrowRow
+                title={getName(row)}
+                detail={`${getFrequency(row)} · ${accountsById[row.accountId]?.name ?? 'Deleted account'}`}
+                value={
+                  <CurrencyText
+                    amount={row.amount}
+                    currency={accountsById[row.accountId]?.currency}
+                    sx={{ fontWeight: 600 }}
+                  />
+                }
+                valueDetail={row.isActive ? formatDate(row.nextOccurrence) : 'Paused'}
+                onOpen={() => openEditDialog(row)}
+                menu={renderMenu(row)}
+              />
+            )}
+            emptyTitle={hasSubscriptions ? `No subscriptions match “${query.trim()}”` : 'No subscriptions yet'}
+            emptyDescription={
+              hasSubscriptions
+                ? 'Try a different word, or clear the search to see everything.'
+                : 'Add streaming, software or a gym membership to see the real monthly cost.'
+            }
+            emptyActionLabel={hasSubscriptions ? 'Clear search' : 'Add subscription'}
+            onEmptyAction={hasSubscriptions ? () => setQuery('') : openCreateDialog}
           />
         </>
       )}
@@ -365,6 +367,8 @@ export function SubscriptionsPage() {
         initialValues={initialFormValues}
         accountOptions={accountOptions}
         categories={categories ?? []}
+        draftId="subscription"
+        noun="subscription"
         onClose={closeDialog}
         onSubmit={handleSubmit}
       />

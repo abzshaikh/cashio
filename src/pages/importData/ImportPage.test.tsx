@@ -97,12 +97,11 @@ async function advanceToPreview() {
   fireEvent.change(screen.getByPlaceholderText(/Date,Amount,Category,Merchant/), {
     target: { value: SAMPLE_CSV },
   });
-  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Continue to columns' }));
 
   // Mapping step: auto-guessed from headers, so Date/Amount are already
   // mapped — just continue.
-  const continueButtons = await screen.findAllByRole('button', { name: 'Continue' });
-  fireEvent.click(continueButtons[continueButtons.length - 1]);
+  fireEvent.click(await screen.findByRole('button', { name: 'Continue to preview' }));
 }
 
 describe('ImportPage', () => {
@@ -117,7 +116,7 @@ describe('ImportPage', () => {
     await advanceToPreview();
 
     expect(await screen.findByText(/2 of 3 rows ready to import/)).toBeInTheDocument();
-    expect(screen.getByText(/1 row will be skipped due to errors/)).toBeInTheDocument();
+    expect(screen.getByText(/1 row will be skipped because of errors/)).toBeInTheDocument();
   });
 
   it('imports valid rows via the transaction service and skips invalid ones', async () => {
@@ -148,7 +147,7 @@ describe('ImportPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Import 2 transactions/ }));
     await waitFor(() => expect(screen.getByText('Import complete')).toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole('button', { name: 'Go to Transactions' }));
+    fireEvent.click(screen.getByRole('button', { name: 'View transactions' }));
     expect(navigateMock).toHaveBeenCalledWith('/transactions');
   });
 });

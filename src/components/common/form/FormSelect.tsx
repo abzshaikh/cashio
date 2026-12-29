@@ -16,6 +16,7 @@ interface Props<T extends FieldValues> {
   label: string;
   options: FormSelectOption[];
   disabled?: boolean;
+  helperText?: string;
   /**
    * MUI's `Select` renders nothing for an empty-string value unless this
    * is set — needed for a select whose empty option is a real, meaningful
@@ -43,6 +44,7 @@ export function FormSelect<T extends FieldValues>({
   label,
   options,
   disabled,
+  helperText,
   displayEmpty,
   onValueChange,
 }: Props<T>) {
@@ -52,9 +54,7 @@ export function FormSelect<T extends FieldValues>({
       control={control}
       render={({ field, fieldState }) => (
         <FormControl fullWidth error={Boolean(fieldState.error)} disabled={disabled}>
-          <InputLabel id={`${name}-label`} shrink={displayEmpty ? true : undefined}>
-            {label}
-          </InputLabel>
+          <InputLabel id={`${name}-label`}>{label}</InputLabel>
           <Select
             {...field}
             value={field.value ?? ''}
@@ -72,8 +72,8 @@ export function FormSelect<T extends FieldValues>({
               </MenuItem>
             ))}
           </Select>
-          {fieldState.error?.message && (
-            <FormHelperText>{fieldState.error.message}</FormHelperText>
+          {(fieldState.error?.message ?? helperText) && (
+            <FormHelperText>{fieldState.error?.message ?? helperText}</FormHelperText>
           )}
         </FormControl>
       )}

@@ -1,16 +1,13 @@
-import Card from '@mui/material/Card';
-import CardHeader from '@mui/material/CardHeader';
-import CardContent from '@mui/material/CardContent';
-import Stack from '@mui/material/Stack';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
-import IconButton from '@mui/material/IconButton';
-import Tooltip from '@mui/material/Tooltip';
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import RequestQuoteOutlinedIcon from '@mui/icons-material/RequestQuoteOutlined';
+import { Panel } from '../common/Panel';
+import { RowMenu } from '../common/RowMenu';
+import { SkeletonRows } from '../common/LoadingState';
 import { CurrencyText } from '../common/CurrencyText';
 import { EmptyState } from '../common/EmptyState';
 import { ErrorState } from '../common/ErrorState';
@@ -41,77 +38,74 @@ export function LiabilitiesSection({
   onRetry,
 }: LiabilitiesSectionProps) {
   return (
-    <Card variant="outlined">
-      <CardHeader
-        title="Other Liabilities"
-        subheader="Back taxes, informal loans, or anything else owed that isn't already a credit card or tracked debt."
-        action={
-          <Button variant="outlined" size="small" startIcon={<AddOutlinedIcon />} onClick={onAdd}>
-            Add Liability
-          </Button>
-        }
-      />
-      <CardContent>
-        {error && <ErrorState description={error.message} onRetry={onRetry} />}
-        {!error && liabilities === null && <EmptyState title="Loading liabilities…" />}
-        {!error && liabilities !== null && liabilities.length === 0 && (
-          <EmptyState
-            icon={<RequestQuoteOutlinedIcon fontSize="inherit" />}
-            title="No other liabilities yet"
-            description="Add anything owed that isn't already a credit card or a tracked debt — back taxes, an informal loan."
-            actionLabel="Add Liability"
-            onAction={onAdd}
-          />
-        )}
-        {!error && liabilities !== null && liabilities.length > 0 && (
-          <Stack spacing={1}>
-            {liabilities.map((liability) => {
-              const Icon = liabilityTypeMeta[liability.type].icon;
-              return (
-                <Stack
-                  key={liability.id}
-                  direction="row"
-                  spacing={1.5}
-                  sx={{ alignItems: 'center', justifyContent: 'space-between' }}
-                >
-                  <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', minWidth: 0 }}>
-                    <Icon fontSize="small" color="action" />
-                    <Box sx={{ minWidth: 0 }}>
-                      <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
-                        {liability.label}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        {liabilityTypeMeta[liability.type].label} · as of {formatDate(liability.asOf)}
-                      </Typography>
-                    </Box>
-                  </Stack>
-                  <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', flexShrink: 0 }}>
-                    <CurrencyText amount={liability.value} currency={currency} component="span" />
-                    <Tooltip title="Edit">
-                      <IconButton
-                        size="small"
-                        aria-label={`Edit liability ${liability.label}`}
-                        onClick={() => onEdit(liability)}
-                      >
-                        <EditOutlinedIcon fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
-                    <Tooltip title="Delete">
-                      <IconButton
-                        size="small"
-                        aria-label={`Delete liability ${liability.label}`}
-                        onClick={() => onDelete(liability)}
-                      >
-                        <DeleteOutlineOutlinedIcon fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
-                  </Stack>
-                </Stack>
-              );
-            })}
-          </Stack>
-        )}
-      </CardContent>
-    </Card>
+    <Panel
+      title="Other liabilities"
+      description="Money owed that isn’t a credit card or a tracked debt. Those are counted already."
+      flush
+      action={
+        <Button variant="outlined" size="small" startIcon={<AddOutlinedIcon />} onClick={onAdd}>
+          Add liability
+        </Button>
+      }
+    >
+      {error && <ErrorState error={error} onRetry={onRetry} />}
+      {!error && liabilities === null && <SkeletonRows rows={3} />}
+      {!error && liabilities !== null && liabilities.length === 0 && (
+        <EmptyState
+          icon={<RequestQuoteOutlinedIcon fontSize="inherit" />}
+          title="No other liabilities yet"
+          description="Add tax owed or anything else that isn’t a card or a tracked debt."
+          actionLabel="Add liability"
+          onAction={onAdd}
+        />
+      )}
+      {!error && liabilities !== null && liabilities.length > 0 && (
+        <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+          {liabilities.map((liability) => {
+            const Icon = liabilityTypeMeta[liability.type].icon;
+            return (
+              <Box
+                component="li"
+                key={liability.id}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 2,
+                  px: { xs: 2, sm: 3 },
+                  py: 1,
+                  minHeight: 64,
+                  '& + &': { borderTop: 1, borderColor: 'divider' },
+                }}
+              >
+                <Icon fontSize="small" sx={{ color: 'text.secondary' }} />
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography noWrap sx={{ fontWeight: 500 }}>
+                    {liability.label}
+                  </Typography>
+                  <Typography variant="body2" color="textSecondary">
+                    {liabilityTypeMeta[liability.type].label} · as of {formatDate(liability.asOf)}
+                  </Typography>
+                </Box>
+                <Typography component="span" sx={{ fontWeight: 600 }}>
+                  <CurrencyText amount={liability.value} currency={currency} />
+                </Typography>
+                <RowMenu
+                  label={`Actions for ${liability.label}`}
+                  items={[
+                    { label: 'Edit liability', icon: EditOutlinedIcon, onSelect: () => onEdit(liability) },
+                    {
+                      label: 'Delete liability',
+                      icon: DeleteOutlineOutlinedIcon,
+                      onSelect: () => onDelete(liability),
+                      destructive: true,
+                    },
+                  ]}
+                />
+              </Box>
+            );
+          })}
+        </Box>
+      )}
+    </Panel>
   );
 }

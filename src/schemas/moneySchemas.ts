@@ -27,6 +27,6 @@ export function moneyAmountSchema(noun: 'Amount' | 'Value' = 'Amount') {
     .positive(`${noun} must be greater than zero`)
     .finite('Enter a valid amount')
     .refine((value) => toMinorUnits(value) > 0, {
-      message: `${noun} is too small to record — enter at least 0.01`,
+      message: `${noun} is too small to record. Enter at least 0.01`,
     });
 }

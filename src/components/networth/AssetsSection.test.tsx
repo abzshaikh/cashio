@@ -42,7 +42,7 @@ describe('AssetsSection', () => {
         onRetry={onRetry}
       />,
     );
-    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.getByText('We couldn’t load this')).toBeInTheDocument();
   });
 
   it('renders a row per asset and calls onEdit/onDelete/onAdd', () => {
@@ -61,13 +61,15 @@ describe('AssetsSection', () => {
     );
     expect(screen.getByText('House')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add Asset' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add asset' }));
     expect(onAdd).toHaveBeenCalled();
 
-    fireEvent.click(screen.getByLabelText('Edit asset House'));
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for House' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit asset' }));
     expect(onEdit).toHaveBeenCalledWith(asset);
 
-    fireEvent.click(screen.getByLabelText('Delete asset House'));
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for House', hidden: true }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete asset' }));
     expect(onDelete).toHaveBeenCalledWith(asset);
   });
 });

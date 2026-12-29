@@ -768,6 +768,47 @@ happens.
 
 ---
 
+## Post-Phase-42 — Full Redesign
+
+Start it with `npm run dev`. No new packages, so no `npm install` needed.
+
+**Signed out**
+
+- [ ] `/` shows the landing page, not the login form. "Create account" and
+      "Sign in" go to the right places.
+- [ ] Register asks for the password once, with an eye button to show it.
+- [ ] Leave the email blank and press "Create account": each field says what
+      it needs. Start typing and that field's message goes away.
+
+**Signed in**
+
+- [ ] Your existing accounts, transactions, budgets, goals and debts are all
+      there with the same figures as before.
+- [ ] "Add transaction" in the sidebar opens a panel from the right with an
+      account already chosen.
+- [ ] Type an amount, close the panel with X, open it again: the entry is
+      restored with a "Discard draft" button. Save it, open again: it's empty.
+- [ ] On Transactions, open a row's "..." menu and choose Edit, then Delete.
+      The delete box names the transaction and starts on Cancel.
+- [ ] Filters: pick a type and an account. A chip appears for each, and
+      removing a chip removes just that filter.
+- [ ] Settings > Categories: select a name, change it, press Enter. Nothing
+      around it moves. Escape puts the old name back.
+- [ ] Settings > Notifications: flip a switch, reload, and it stays.
+- [ ] Add a receipt with a real photo or PDF, and import a small CSV.
+- [ ] Your menu (bottom left) > Switch to dark mode: everything is readable.
+- [ ] Sign out, sign back in: no old drafts appear.
+
+**On your phone**
+
+- [ ] Nothing scrolls sideways, and the menu button opens every page.
+- [ ] Add an expense with one hand. The panel fills the screen.
+
+**To publish:** `git push origin main`. Netlify rebuilds from the push. If the browser tab still shows the old blue icon,
+clear the site's cache.
+
+---
+
 ## Reporting back
 
 For anything that doesn't match what's described above, the most useful

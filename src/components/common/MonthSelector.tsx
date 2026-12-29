@@ -1,8 +1,8 @@
-import IconButton from '@mui/material/IconButton';
-import Stack from '@mui/material/Stack';
+import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import ChevronLeftOutlinedIcon from '@mui/icons-material/ChevronLeftOutlined';
 import ChevronRightOutlinedIcon from '@mui/icons-material/ChevronRightOutlined';
+import { IconAction } from './IconAction';
 
 interface MonthSelectorProps {
   /** Display label, e.g. "February 2026". */
@@ -23,16 +23,32 @@ interface MonthSelectorProps {
  */
 export function MonthSelector({ label, onPrevious, onNext, nextDisabled }: MonthSelectorProps) {
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-      <IconButton size="small" aria-label="Previous month" onClick={onPrevious}>
+    <Box
+      role="group"
+      aria-label="Month"
+      sx={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        border: 1,
+        borderColor: 'divider',
+        borderRadius: 1,
+        bgcolor: 'background.paper',
+      }}
+    >
+      <IconAction label="Show previous month" onClick={onPrevious}>
         <ChevronLeftOutlinedIcon />
-      </IconButton>
-      <Typography variant="subtitle1" sx={{ minWidth: 160, textAlign: 'center', fontWeight: 600 }}>
+      </IconAction>
+      <Typography
+        variant="body2"
+        component="p"
+        aria-live="polite"
+        sx={{ minWidth: 144, textAlign: 'center', fontWeight: 500 }}
+      >
         {label}
       </Typography>
-      <IconButton size="small" aria-label="Next month" onClick={onNext} disabled={nextDisabled}>
+      <IconAction label="Show next month" onClick={onNext} disabled={nextDisabled}>
         <ChevronRightOutlinedIcon />
-      </IconButton>
-    </Stack>
+      </IconAction>
+    </Box>
   );
 }

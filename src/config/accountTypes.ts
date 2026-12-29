@@ -10,11 +10,11 @@ import type { AccountStatus, AccountType } from '../types/account';
 
 export const accountTypeMeta: Record<AccountType, { label: string; icon: SvgIconComponent }> = {
   cash: { label: 'Cash', icon: PaymentsOutlinedIcon },
-  bank: { label: 'Bank Account', icon: AccountBalanceOutlinedIcon },
-  savings: { label: 'Savings Account', icon: SavingsOutlinedIcon },
-  credit_card: { label: 'Credit Card', icon: CreditCardOutlinedIcon },
+  bank: { label: 'Bank account', icon: AccountBalanceOutlinedIcon },
+  savings: { label: 'Savings account', icon: SavingsOutlinedIcon },
+  credit_card: { label: 'Credit card', icon: CreditCardOutlinedIcon },
   wallet: { label: 'Wallet', icon: AccountBalanceWalletOutlinedIcon },
-  investment: { label: 'Investment Account', icon: TrendingUpOutlinedIcon },
+  investment: { label: 'Investment account', icon: TrendingUpOutlinedIcon },
   other: { label: 'Other', icon: CategoryOutlinedIcon },
 };
 

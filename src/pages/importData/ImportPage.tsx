@@ -10,15 +10,16 @@ import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import Alert from '@mui/material/Alert';
-import Chip from '@mui/material/Chip';
 import FormControl from '@mui/material/FormControl';
 import InputLabel from '@mui/material/InputLabel';
 import Select, { type SelectChangeEvent } from '@mui/material/Select';
 import MenuItem from '@mui/material/MenuItem';
 import LinearProgress from '@mui/material/LinearProgress';
-import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined';
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
+import FormHelperText from '@mui/material/FormHelperText';
+import { StatusLabel } from '../../components/common/StatusLabel';
+import { pickAccountId } from '../../utils/localMemory';
 import { PageHeader } from '../../components/common/PageHeader';
 import { EmptyState } from '../../components/common/EmptyState';
 import { DataTable, type DataTableColumn } from '../../components/common/DataTable';
@@ -42,7 +43,7 @@ import {
 import { formatCurrency } from '../../utils/formatCurrency';
 import { toMinorUnits } from '../../utils/money';
 
-const STEPS = ['Select account & data', 'Map columns', 'Preview & import'];
+const STEPS = ['Add your file', 'Match columns', 'Preview'];
 
 export function ImportPage() {
   const navigate = useNavigate();
@@ -53,12 +54,14 @@ export function ImportPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [activeStep, setActiveStep] = useState(0);
-  const [accountId, setAccountId] = useState('');
+  // Null until someone picks; the account used last fills in meanwhile.
+  const [chosenAccountId, setChosenAccountId] = useState<string | null>(null);
   const [csvText, setCsvText] = useState('');
   const [fileName, setFileName] = useState<string | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
-  const [header, setHeader] = useState<string[]>([]);
+  const [columnNames, setColumnNames] = useState<string[]>([]);
   const [dataRows, setDataRows] = useState<string[][]>([]);
+  const [mappingChecked, setMappingChecked] = useState(false);
   const [mapping, setMapping] = useState<ColumnMapping>({});
   const [importing, setImporting] = useState(false);
   const [importProgress, setImportProgress] = useState(0);
@@ -70,6 +73,8 @@ export function ImportPage() {
     () => (accounts ?? []).map((a) => ({ value: a.id, label: a.name })),
     [accounts],
   );
+
+  const accountId = chosenAccountId ?? pickAccountId(null, accountOptions.map((option) => option.value));
 
   const results: ImportRowResult[] = useMemo(() => {
     if (dataRows.length === 0 || !isMappingComplete(mapping) || !accountId) return [];
@@ -94,13 +99,17 @@ export function ImportPage() {
 
   const handleParse = () => {
     setParseError(null);
+    if (!csvText.trim()) {
+      setParseError('Choose a CSV file or paste its text to continue');
+      return;
+    }
     const rows = parseCsv(csvText);
     if (rows.length < 2) {
-      setParseError('The file needs a header row plus at least one data row.');
+      setParseError('Add a row of column names and at least one transaction under it');
       return;
     }
     const [headerRow, ...rest] = rows;
-    setHeader(headerRow);
+    setColumnNames(headerRow);
     setDataRows(rest);
     setMapping(guessColumnMapping(headerRow));
     setActiveStep(1);
@@ -111,12 +120,18 @@ export function ImportPage() {
     setMapping((prev) => ({ ...prev, [key]: value === '' ? undefined : Number(value) }));
   };
 
+  const handleConfirmMapping = () => {
+    setMappingChecked(true);
+    if (isMappingComplete(mapping)) setActiveStep(2);
+  };
+
   const handleStartOver = () => {
+    setMappingChecked(false);
     setActiveStep(0);
     setCsvText('');
     setFileName(null);
     setParseError(null);
-    setHeader([]);
+    setColumnNames([]);
     setDataRows([]);
     setMapping({});
     setImportResult(null);
@@ -125,6 +140,10 @@ export function ImportPage() {
   const handleImport = async () => {
     if (!user) return;
     const validRows = results.filter((r) => r.status === 'valid');
+    if (validRows.length === 0) {
+      notifyError('No rows are ready to import. Go back and check the columns.');
+      return;
+    }
     setImporting(true);
     setImportProgress(0);
     let imported = 0;
@@ -148,7 +167,7 @@ export function ImportPage() {
       success(`Imported ${imported} transaction${imported === 1 ? '' : 's'}`);
     }
     if (failed > 0) {
-      notifyError(`${failed} row${failed === 1 ? '' : 's'} failed to import.`);
+      notifyError(`We couldn’t save ${failed} row${failed === 1 ? '' : 's'}. Check your connection and import ${failed === 1 ? 'it' : 'them'} again.`);
     }
   };
 
@@ -166,9 +185,9 @@ export function ImportPage() {
       header: 'Status',
       render: (r) =>
         r.status === 'valid' ? (
-          <Chip label="Ready" size="small" color="success" variant="outlined" />
+          <StatusLabel color="success.main">Ready</StatusLabel>
         ) : (
-          <Chip label="Error" size="small" color="error" variant="outlined" />
+          <StatusLabel color="error.main">Error</StatusLabel>
         ),
     },
     {
@@ -213,47 +232,57 @@ export function ImportPage() {
   ];
 
   const noAccountsYet = accounts !== null && accounts.length === 0;
+  const header = (
+    <PageHeader
+      title="Import transactions"
+      subtitle="Bring in income and expenses from a CSV file. Refunds, adjustments and transfers have to be added by hand."
+    />
+  );
 
   if (noAccountsYet) {
     return (
       <Box>
-        <PageHeader title="Import Transactions" subtitle="Bring in income and expenses from a CSV file." />
-        <EmptyState
-          icon={<AccountBalanceWalletOutlinedIcon fontSize="inherit" />}
-          title="Add an account first"
-          description="Imported transactions need an account to belong to — add one before importing a CSV file."
-          actionLabel="Add Account"
-          onAction={() => navigate('/accounts')}
-        />
+        {header}
+        <Paper variant="outlined" sx={{ borderRadius: 1.5 }}>
+          <EmptyState
+            icon={<AccountBalanceWalletOutlinedIcon fontSize="inherit" />}
+            title="Add an account first"
+            description="Imported transactions need an account to belong to."
+            actionLabel="Add account"
+            onAction={() => navigate('/accounts')}
+          />
+        </Paper>
       </Box>
     );
   }
 
+  const isPreview = activeStep === 2 && !importResult;
+
   return (
     <Box>
-      <PageHeader
-        title="Import Transactions"
-        subtitle="Bring in income and expenses from a CSV file — refunds, adjustments, and transfers aren't supported by import."
-      />
+      {header}
 
-      <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
-        <Stepper activeStep={activeStep} sx={{ mb: 4 }}>
-          {STEPS.map((label) => (
-            <Step key={label}>
-              <StepLabel>{label}</StepLabel>
-            </Step>
-          ))}
-        </Stepper>
+      <Typography variant="body2" color="textSecondary" sx={{ display: { sm: 'none' }, mb: 2 }}>
+        Step {activeStep + 1} of {STEPS.length}: {STEPS[activeStep]}
+      </Typography>
+      <Stepper activeStep={importResult ? STEPS.length : activeStep} sx={{ display: { xs: 'none', sm: 'flex' }, maxWidth: 640, mb: 4 }}>
+        {STEPS.map((label) => (
+          <Step key={label}>
+            <StepLabel>{label}</StepLabel>
+          </Step>
+        ))}
+      </Stepper>
 
+      <Box sx={{ maxWidth: isPreview ? 'none' : 640 }}>
         {activeStep === 0 && (
           <Stack spacing={3}>
-            <FormControl sx={{ maxWidth: 360 }}>
+            <FormControl fullWidth>
               <InputLabel id="import-account-label">Import into account</InputLabel>
               <Select
                 labelId="import-account-label"
                 label="Import into account"
                 value={accountId}
-                onChange={(e) => setAccountId(e.target.value)}
+                onChange={(e) => setChosenAccountId(e.target.value)}
               >
                 {accountOptions.map((opt) => (
                   <MenuItem key={opt.value} value={opt.value}>
@@ -263,114 +292,113 @@ export function ImportPage() {
               </Select>
             </FormControl>
 
-            <Stack spacing={1}>
-              <Typography variant="subtitle2">CSV file</Typography>
-              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <Box>
+              <Typography variant="subtitle2" component="p" sx={{ mb: 0.5 }}>
+                CSV file
+              </Typography>
+              <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
                 <Button
                   variant="outlined"
-                  component="label"
                   startIcon={<UploadFileOutlinedIcon />}
-                  sx={{ alignSelf: 'flex-start' }}
+                  onClick={() => fileInputRef.current?.click()}
+                  sx={{ flexShrink: 0 }}
                 >
-                  Choose file
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    hidden
-                    accept=".csv,text/csv"
-                    onChange={handleFileChange}
-                  />
+                  {fileName ? 'Replace file' : 'Choose file'}
                 </Button>
+                <input ref={fileInputRef} type="file" hidden accept=".csv,text/csv" onChange={handleFileChange} />
                 {fileName && (
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography variant="body2" noWrap>
                     {fileName}
                   </Typography>
                 )}
               </Stack>
-            </Stack>
-
-            <Stack spacing={1}>
-              <Typography variant="subtitle2">Or paste CSV text</Typography>
-              <TextField
-                multiline
-                minRows={6}
-                fullWidth
-                placeholder={'Date,Amount,Category,Merchant\n2026-03-15,-450,Food,Cafe Coffee Day'}
-                value={fileName ? '' : csvText}
-                onChange={(e) => {
-                  setFileName(null);
-                  setCsvText(e.target.value);
-                }}
-              />
-            </Stack>
-
-            {parseError && <Alert severity="error">{parseError}</Alert>}
-
-            <Box>
-              <Button
-                variant="contained"
-                disabled={!accountId || !csvText.trim()}
-                onClick={handleParse}
-              >
-                Continue
-              </Button>
             </Box>
+
+            <TextField
+              label="Or paste CSV text"
+              multiline
+              minRows={6}
+              fullWidth
+              placeholder={'Date,Amount,Category,Merchant\n2026-03-15,-450,Food,Cafe Coffee Day'}
+              helperText={
+                parseError ?? 'The first row names the columns. Negative amounts are expenses, positive ones are income.'
+              }
+              error={Boolean(parseError)}
+              value={fileName ? '' : csvText}
+              onChange={(e) => {
+                setFileName(null);
+                setParseError(null);
+                setCsvText(e.target.value);
+              }}
+            />
+
+            <Stack direction="row" spacing={1}>
+              <Button variant="outlined" onClick={() => navigate('/transactions')}>
+                Cancel
+              </Button>
+              <Button variant="contained" onClick={handleParse}>
+                Continue to columns
+              </Button>
+            </Stack>
           </Stack>
         )}
 
         {activeStep === 1 && (
           <Stack spacing={3}>
-            <Typography variant="body2" color="text.secondary">
-              Tell us which column in your file holds each piece of information. Date and Amount
-              are required; everything else is optional.
+            <Typography variant="body2" color="textSecondary">
+              Match each detail to a column in your file. Date and amount are required.
             </Typography>
-            <Stack spacing={2} sx={{ maxWidth: 480 }}>
-              {IMPORT_COLUMNS.map((key) => (
-                <FormControl key={key} fullWidth>
-                  <InputLabel id={`mapping-${key}-label`}>
-                    {IMPORT_COLUMN_LABELS[key]}
-                    {REQUIRED_IMPORT_COLUMNS.includes(key) ? ' *' : ''}
-                  </InputLabel>
-                  <Select
-                    labelId={`mapping-${key}-label`}
-                    label={`${IMPORT_COLUMN_LABELS[key]}${REQUIRED_IMPORT_COLUMNS.includes(key) ? ' *' : ''}`}
-                    value={mapping[key] !== undefined ? String(mapping[key]) : ''}
-                    onChange={handleMappingChange(key)}
-                  >
-                    <MenuItem value="">
-                      <em>Not mapped</em>
-                    </MenuItem>
-                    {header.map((h, index) => (
-                      <MenuItem key={index} value={String(index)}>
-                        {h || `Column ${index + 1}`}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              ))}
+            <Stack spacing={2.5}>
+              {IMPORT_COLUMNS.map((key) => {
+                const isRequired = REQUIRED_IMPORT_COLUMNS.includes(key);
+                const isMissing = mappingChecked && isRequired && mapping[key] === undefined;
+                const label = `${IMPORT_COLUMN_LABELS[key]}${isRequired ? '' : ' (optional)'}`;
+                return (
+                  <FormControl key={key} fullWidth error={isMissing}>
+                    <InputLabel id={`mapping-${key}-label`}>{label}</InputLabel>
+                    <Select
+                      labelId={`mapping-${key}-label`}
+                      label={label}
+                      displayEmpty
+                      value={mapping[key] !== undefined ? String(mapping[key]) : ''}
+                      onChange={handleMappingChange(key)}
+                    >
+                      <MenuItem value="">Not in this file</MenuItem>
+                      {columnNames.map((h, index) => (
+                        <MenuItem key={index} value={String(index)}>
+                          {h || `Column ${index + 1}`}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                    {isMissing && (
+                      <FormHelperText>
+                        Choose the column that holds the {IMPORT_COLUMN_LABELS[key].toLowerCase()}
+                      </FormHelperText>
+                    )}
+                  </FormControl>
+                );
+              })}
             </Stack>
             <Stack direction="row" spacing={1}>
-              <Button onClick={() => setActiveStep(0)}>Back</Button>
-              <Button
-                variant="contained"
-                disabled={!isMappingComplete(mapping)}
-                onClick={() => setActiveStep(2)}
-              >
-                Continue
+              <Button variant="outlined" onClick={() => setActiveStep(0)}>
+                Go back
+              </Button>
+              <Button variant="contained" onClick={handleConfirmMapping}>
+                Continue to preview
               </Button>
             </Stack>
           </Stack>
         )}
 
-        {activeStep === 2 && !importResult && (
+        {isPreview && (
           <Stack spacing={3}>
             <Alert severity={summary.errorCount > 0 ? 'warning' : 'info'}>
               {summary.validCount} of {summary.total} row{summary.total === 1 ? '' : 's'} ready to
               import.
               {summary.errorCount > 0 &&
-                ` ${summary.errorCount} row${summary.errorCount === 1 ? '' : 's'} will be skipped due to errors.`}
+                ` ${summary.errorCount} row${summary.errorCount === 1 ? '' : 's'} will be skipped because of errors.`}
               {summary.warningCount > 0 &&
-                ` ${summary.warningCount} warning${summary.warningCount === 1 ? '' : 's'} — those rows will still be imported.`}
+                ` ${summary.warningCount} row${summary.warningCount === 1 ? ' has a warning and' : 's have warnings and'} will still be imported.`}
             </Alert>
 
             <DataTable
@@ -381,52 +409,49 @@ export function ImportPage() {
             />
 
             {importing && (
-              <Stack spacing={1}>
+              <Box role="status">
                 <LinearProgress
                   variant="determinate"
+                  aria-label="Import progress"
                   value={(importProgress / Math.max(summary.validCount, 1)) * 100}
                 />
-                <Typography variant="body2" color="text.secondary">
-                  Importing {importProgress} of {summary.validCount}…
+                <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
+                  Importing {importProgress} of {summary.validCount}
                 </Typography>
-              </Stack>
+              </Box>
             )}
 
             <Stack direction="row" spacing={1}>
-              <Button onClick={() => setActiveStep(1)} disabled={importing}>
-                Back
+              <Button variant="outlined" onClick={() => setActiveStep(1)} disabled={importing}>
+                Go back
               </Button>
-              <Button
-                variant="contained"
-                disabled={summary.validCount === 0 || importing}
-                onClick={handleImport}
-              >
-                Import {summary.validCount > 0 ? summary.validCount : ''} transaction
-                {summary.validCount === 1 ? '' : 's'}
+              <Button variant="contained" loading={importing} onClick={handleImport}>
+                Import {summary.validCount} transaction{summary.validCount === 1 ? '' : 's'}
               </Button>
             </Stack>
           </Stack>
         )}
 
         {activeStep === 2 && importResult && (
-          <Stack spacing={2} sx={{ alignItems: 'center', textAlign: 'center', py: 4 }}>
-            <CheckCircleOutlinedIcon color="success" sx={{ fontSize: 48 }} />
-            <Typography variant="h6">Import complete</Typography>
-            <Typography variant="body2" color="text.secondary">
+          <Box>
+            <Typography variant="h2">Import complete</Typography>
+            <Typography color="textSecondary" sx={{ mt: 1 }}>
               {importResult.imported} transaction{importResult.imported === 1 ? '' : 's'} imported
               {importResult.failed > 0
-                ? `, ${importResult.failed} failed to import.`
+                ? `. ${importResult.failed} couldn’t be saved. Check your connection and import those rows again.`
                 : '.'}
             </Typography>
-            <Stack direction="row" spacing={1}>
-              <Button onClick={handleStartOver}>Import another file</Button>
+            <Stack direction="row" spacing={1} sx={{ mt: 3 }}>
+              <Button variant="outlined" onClick={handleStartOver}>
+                Import another file
+              </Button>
               <Button variant="contained" onClick={() => navigate('/transactions')}>
-                Go to Transactions
+                View transactions
               </Button>
             </Stack>
-          </Stack>
+          </Box>
         )}
-      </Paper>
+      </Box>
     </Box>
   );
 }

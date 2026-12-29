@@ -43,7 +43,7 @@ describe('IncomeFormDialog', () => {
         onSubmit={vi.fn()}
       />,
     );
-    expect(screen.getByRole('heading', { name: 'Add Income' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Add income' })).toBeInTheDocument();
   });
 
   it('renders the edit title and populates initial values', () => {
@@ -69,7 +69,7 @@ describe('IncomeFormDialog', () => {
         onSubmit={vi.fn()}
       />,
     );
-    expect(screen.getByRole('heading', { name: 'Edit Income' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Edit income' })).toBeInTheDocument();
     expect(screen.getByDisplayValue('5000')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Acme Corp')).toBeInTheDocument();
   });
@@ -80,14 +80,14 @@ describe('IncomeFormDialog', () => {
       <IncomeFormDialog
         open
         mode="create"
-        accountOptions={accountOptions}
+        accountOptions={[]}
         tags={tags}
         onClose={vi.fn()}
         onSubmit={onSubmit}
       />,
     );
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '100' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Income' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add income' }));
     await waitFor(() => expect(screen.getByText('Select an account')).toBeInTheDocument());
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -105,7 +105,7 @@ describe('IncomeFormDialog', () => {
       />,
     );
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '0' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Income' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add income' }));
     await waitFor(() =>
       expect(screen.getByText('Amount must be greater than zero')).toBeInTheDocument(),
     );
@@ -130,7 +130,7 @@ describe('IncomeFormDialog', () => {
     });
     fireEvent.mouseDown(screen.getByLabelText('Account'));
     fireEvent.click(screen.getByRole('option', { name: 'HDFC Bank' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add Income' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add income' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({ amount: 5000, accountId: 'acc-1', source: 'Acme Corp' }),
@@ -153,7 +153,7 @@ describe('IncomeFormDialog', () => {
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '100' } });
     fireEvent.mouseDown(screen.getByLabelText('Account'));
     fireEvent.click(screen.getByRole('option', { name: 'Cash' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add Income' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add income' }));
     await waitFor(() => expect(screen.getByText('Network error')).toBeInTheDocument());
   });
 
@@ -179,7 +179,7 @@ describe('IncomeFormDialog', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Business' }));
     expect(screen.getByText('Business')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add Income' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add income' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ tags: ['business'] })),
     );

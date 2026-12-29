@@ -255,7 +255,18 @@ function setup(
 }
 
 function openAddMenu() {
-  fireEvent.click(screen.getByRole('button', { name: /Add Transaction/ }));
+  // The empty state offers the same action further down; the header's is first.
+  fireEvent.click(screen.getAllByRole('button', { name: 'Add transaction' })[0]);
+}
+
+function chooseRowAction(name: 'Edit transaction' | 'Delete transaction') {
+  fireEvent.click(screen.getByRole('button', { name: /^Actions for/ }));
+  fireEvent.click(screen.getByRole('menuitem', { name }));
+}
+
+/** Everything but search sits behind the Filters button. */
+function openFilters() {
+  fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
 }
 
 beforeEach(() => {
@@ -270,7 +281,7 @@ describe('TransactionsPage', () => {
 
   it('navigates to Accounts from the "add an account first" prompt', () => {
     setup([]);
-    fireEvent.click(screen.getByRole('button', { name: 'Add Account' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add account' }));
     expect(navigateMock).toHaveBeenCalledWith('/accounts');
   });
 
@@ -290,14 +301,14 @@ describe('TransactionsPage', () => {
   it('renders an expense row with its category and subcategory', () => {
     setup([account], [expenseTransaction]);
     expect(screen.getByText('Restaurant XYZ')).toBeInTheDocument();
-    expect(screen.getByText('Food → Restaurants')).toBeInTheDocument();
+    expect(screen.getByText('Food · Restaurants')).toBeInTheDocument();
     expect(screen.getByText('Expense')).toBeInTheDocument();
   });
 
   it('renders a refund row with its category and subcategory', () => {
     setup([account], [refundTransaction]);
     expect(screen.getByText('Restaurant XYZ')).toBeInTheDocument();
-    expect(screen.getByText('Food → Restaurants')).toBeInTheDocument();
+    expect(screen.getByText('Food · Restaurants')).toBeInTheDocument();
     expect(screen.getByText('Refund')).toBeInTheDocument();
   });
 
@@ -309,17 +320,17 @@ describe('TransactionsPage', () => {
 
   it('renders a transfer row showing both accounts and no signed amount', () => {
     setup([account, account2], [transferTransaction]);
-    expect(screen.getByText('HDFC Bank → Cash')).toBeInTheDocument();
+    expect(screen.getByText('HDFC Bank to Cash')).toBeInTheDocument();
     expect(screen.getByText('Transfer')).toBeInTheDocument();
   });
 
   it('shows an error state when the subscription fails', () => {
     setup([account], 'error');
-    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.getByText('We couldn’t load this')).toBeInTheDocument();
   });
 
   it('navigates to /import when "Import CSV" is clicked', () => {
-    setup([account], []);
+    setup([account], [incomeTransaction]);
     fireEvent.click(screen.getByRole('button', { name: 'Import CSV' }));
     expect(navigateMock).toHaveBeenCalledWith('/import');
   });
@@ -340,25 +351,25 @@ describe('TransactionsPage', () => {
     expect(notifySuccess).toHaveBeenCalledWith('Exported 2 transactions');
   });
 
-  it('disables Add Transaction until an account exists', () => {
+  it('disables Add transaction until an account exists', () => {
     setup([]);
-    expect(screen.getByRole('button', { name: /Add Transaction/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Add transaction/ })).toBeDisabled();
   });
 
   it('opens the Add menu with all five transaction type options', () => {
     setup([account, account2], []);
     openAddMenu();
-    expect(screen.getByRole('menuitem', { name: 'Add Income' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Add Expense' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Add Refund' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Add Adjustment' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Add Transfer' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Add income' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Add expense' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Add refund' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Add adjustment' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Add transfer' })).toBeInTheDocument();
   });
 
-  it('disables Add Transfer when fewer than two accounts exist', () => {
+  it('disables Add transfer when fewer than two accounts exist', () => {
     setup([account], []);
     openAddMenu();
-    expect(screen.getByRole('menuitem', { name: 'Add Transfer' })).toHaveAttribute(
+    expect(screen.getByRole('menuitem', { name: 'Add transfer' })).toHaveAttribute(
       'aria-disabled',
       'true',
     );
@@ -368,12 +379,12 @@ describe('TransactionsPage', () => {
     createIncomeTransactionMock.mockResolvedValue('new-id');
     setup([account], []);
     openAddMenu();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Add Income' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Add income' }));
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: '2000' } });
     fireEvent.mouseDown(within(dialog).getByLabelText('Account'));
     fireEvent.click(screen.getByRole('option', { name: 'HDFC Bank' }));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Income' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add income' }));
     await waitFor(() =>
       expect(createIncomeTransactionMock).toHaveBeenCalledWith(
         'user-1',
@@ -387,12 +398,12 @@ describe('TransactionsPage', () => {
     createExpenseTransactionMock.mockResolvedValue('new-id');
     setup([account], []);
     openAddMenu();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Add Expense' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Add expense' }));
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: '250' } });
     fireEvent.mouseDown(within(dialog).getByLabelText('Account'));
     fireEvent.click(screen.getByRole('option', { name: 'HDFC Bank' }));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Expense' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add expense' }));
     await waitFor(() =>
       expect(createExpenseTransactionMock).toHaveBeenCalledWith(
         'user-1',
@@ -406,11 +417,11 @@ describe('TransactionsPage', () => {
     createExpenseTransactionMock.mockResolvedValue('new-id');
     setup([account], [], { defaultAccountId: 'acc-1', defaultCategoryId: 'food' });
     openAddMenu();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Add Expense' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Add expense' }));
     const dialog = screen.getByRole('dialog');
     // Account and category are already selected — no need to pick them.
     fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: '99' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Expense' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add expense' }));
     await waitFor(() =>
       expect(createExpenseTransactionMock).toHaveBeenCalledWith(
         'user-1',
@@ -419,31 +430,33 @@ describe('TransactionsPage', () => {
     );
   });
 
-  it('does not pre-fill from a saved default account/category that has since been deleted', async () => {
+  it('skips saved defaults that have since been deleted and starts from real ones', async () => {
     createExpenseTransactionMock.mockResolvedValue('new-id');
-    // 'acc-9'/'stale-slug' aren't in `[account]`/`categories` — same as a
-    // default saved in Settings pointing at an account or category the
-    // user has since deleted. The account field must come up blank (not
-    // silently pre-filled with an id that no longer exists) so the user is
-    // forced to pick a real one.
+    // 'acc-9'/'stale-slug' aren't in `[account]`/`categories`: the same as a
+    // default saved in Settings pointing at something deleted since. Those
+    // ids must never reach a new transaction.
     setup([account], [], { defaultAccountId: 'acc-9', defaultCategoryId: 'stale-slug' });
     openAddMenu();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Add Expense' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Add expense' }));
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: '99' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Expense' }));
-    await waitFor(() => expect(screen.getByText('Select an account')).toBeInTheDocument());
-    expect(createExpenseTransactionMock).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add expense' }));
+    await waitFor(() =>
+      expect(createExpenseTransactionMock).toHaveBeenCalledWith(
+        'user-1',
+        expect.objectContaining({ amount: 99, accountId: 'acc-1', category: 'food' }),
+      ),
+    );
   });
 
   it('pre-fills a new income entry from the saved default account', async () => {
     createIncomeTransactionMock.mockResolvedValue('new-id');
     setup([account], [], { defaultAccountId: 'acc-1' });
     openAddMenu();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Add Income' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Add income' }));
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: '2000' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Income' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add income' }));
     await waitFor(() =>
       expect(createIncomeTransactionMock).toHaveBeenCalledWith(
         'user-1',
@@ -456,12 +469,12 @@ describe('TransactionsPage', () => {
     createRefundTransactionMock.mockResolvedValue('new-id');
     setup([account], []);
     openAddMenu();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Add Refund' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Add refund' }));
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: '150' } });
     fireEvent.mouseDown(within(dialog).getByLabelText('Account'));
     fireEvent.click(screen.getByRole('option', { name: 'HDFC Bank' }));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Refund' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add refund' }));
     await waitFor(() =>
       expect(createRefundTransactionMock).toHaveBeenCalledWith(
         'user-1',
@@ -475,7 +488,7 @@ describe('TransactionsPage', () => {
     createAdjustmentTransactionMock.mockResolvedValue('new-id');
     setup([account], []);
     openAddMenu();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Add Adjustment' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Add adjustment' }));
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: '100' } });
     fireEvent.change(within(dialog).getByLabelText('Reason'), {
@@ -483,7 +496,7 @@ describe('TransactionsPage', () => {
     });
     fireEvent.mouseDown(within(dialog).getByLabelText('Account'));
     fireEvent.click(screen.getByRole('option', { name: 'HDFC Bank' }));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Adjustment' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add adjustment' }));
     await waitFor(() =>
       expect(createAdjustmentTransactionMock).toHaveBeenCalledWith(
         'user-1',
@@ -502,15 +515,15 @@ describe('TransactionsPage', () => {
     createTransferTransactionMock.mockResolvedValue('new-id');
     setup([account, account2], []);
     openAddMenu();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Add Transfer' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Add transfer' }));
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: '300' } });
-    fireEvent.mouseDown(within(dialog).getByLabelText('From Account'));
+    fireEvent.mouseDown(within(dialog).getByLabelText('From account'));
     fireEvent.click(screen.getByRole('option', { name: 'HDFC Bank' }));
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
-    fireEvent.mouseDown(within(dialog).getByLabelText('To Account'));
+    fireEvent.mouseDown(within(dialog).getByLabelText('To account'));
     fireEvent.click(screen.getByRole('option', { name: 'Cash' }));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Transfer' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add transfer' }));
     await waitFor(() =>
       expect(createTransferTransactionMock).toHaveBeenCalledWith(
         'user-1',
@@ -522,9 +535,9 @@ describe('TransactionsPage', () => {
 
   it('opens the expense dialog pre-filled when editing an expense row', () => {
     setup([account], [expenseTransaction]);
-    fireEvent.click(screen.getByLabelText(/Edit transaction/));
+    chooseRowAction('Edit transaction');
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByRole('heading', { name: 'Edit Expense' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('heading', { name: 'Edit expense' })).toBeInTheDocument();
     expect(within(dialog).getByDisplayValue('250')).toBeInTheDocument();
     expect(within(dialog).getByDisplayValue('Restaurant XYZ')).toBeInTheDocument();
   });
@@ -532,7 +545,7 @@ describe('TransactionsPage', () => {
   it('updates an expense entry', async () => {
     updateExpenseTransactionMock.mockResolvedValue(undefined);
     setup([account], [expenseTransaction]);
-    fireEvent.click(screen.getByLabelText(/Edit transaction/));
+    chooseRowAction('Edit transaction');
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: '300' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
@@ -548,9 +561,9 @@ describe('TransactionsPage', () => {
 
   it('opens the refund dialog pre-filled when editing a refund row', () => {
     setup([account], [refundTransaction]);
-    fireEvent.click(screen.getByLabelText(/Edit transaction/));
+    chooseRowAction('Edit transaction');
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByRole('heading', { name: 'Edit Refund' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('heading', { name: 'Edit refund' })).toBeInTheDocument();
     expect(within(dialog).getByDisplayValue('150')).toBeInTheDocument();
     expect(within(dialog).getByDisplayValue('Restaurant XYZ')).toBeInTheDocument();
   });
@@ -558,7 +571,7 @@ describe('TransactionsPage', () => {
   it('updates a refund entry', async () => {
     updateRefundTransactionMock.mockResolvedValue(undefined);
     setup([account], [refundTransaction]);
-    fireEvent.click(screen.getByLabelText(/Edit transaction/));
+    chooseRowAction('Edit transaction');
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: '175' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
@@ -574,9 +587,9 @@ describe('TransactionsPage', () => {
 
   it('opens the adjustment dialog pre-filled when editing an adjustment row', () => {
     setup([account], [adjustmentTransaction]);
-    fireEvent.click(screen.getByLabelText(/Edit transaction/));
+    chooseRowAction('Edit transaction');
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByRole('heading', { name: 'Edit Adjustment' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('heading', { name: 'Edit adjustment' })).toBeInTheDocument();
     expect(within(dialog).getByDisplayValue('100')).toBeInTheDocument();
     expect(within(dialog).getByDisplayValue('Reconciled cash count')).toBeInTheDocument();
   });
@@ -584,7 +597,7 @@ describe('TransactionsPage', () => {
   it('updates an adjustment entry', async () => {
     updateAdjustmentTransactionMock.mockResolvedValue(undefined);
     setup([account], [adjustmentTransaction]);
-    fireEvent.click(screen.getByLabelText(/Edit transaction/));
+    chooseRowAction('Edit transaction');
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: '120' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
@@ -600,16 +613,16 @@ describe('TransactionsPage', () => {
 
   it('opens the transfer dialog pre-filled when editing a transfer row', () => {
     setup([account, account2], [transferTransaction]);
-    fireEvent.click(screen.getByLabelText(/Edit transaction/));
+    chooseRowAction('Edit transaction');
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByRole('heading', { name: 'Edit Transfer' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('heading', { name: 'Edit transfer' })).toBeInTheDocument();
     expect(within(dialog).getByDisplayValue('300')).toBeInTheDocument();
   });
 
   it('updates a transfer entry', async () => {
     updateTransferTransactionMock.mockResolvedValue(undefined);
     setup([account, account2], [transferTransaction]);
-    fireEvent.click(screen.getByLabelText(/Edit transaction/));
+    chooseRowAction('Edit transaction');
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: '350' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
@@ -627,7 +640,7 @@ describe('TransactionsPage', () => {
     confirmMock.mockResolvedValue(true);
     deleteTransactionMock.mockResolvedValue(undefined);
     setup([account], [incomeTransaction]);
-    fireEvent.click(screen.getByLabelText(/Delete transaction/));
+    chooseRowAction('Delete transaction');
     await waitFor(() => expect(deleteTransactionMock).toHaveBeenCalledWith('t1', 'user-1'));
     expect(notifySuccess).toHaveBeenCalledWith('Transaction deleted');
   });
@@ -636,7 +649,7 @@ describe('TransactionsPage', () => {
     confirmMock.mockResolvedValue(true);
     deleteTransactionMock.mockResolvedValue(undefined);
     setup([account, account2], [transferTransaction]);
-    fireEvent.click(screen.getByLabelText(/Delete transaction/));
+    chooseRowAction('Delete transaction');
     await waitFor(() => expect(confirmMock).toHaveBeenCalled());
     const call = confirmMock.mock.calls[0][0];
     expect(call.message).toContain('HDFC Bank');
@@ -646,7 +659,7 @@ describe('TransactionsPage', () => {
   it('does not delete when the confirmation is declined', async () => {
     confirmMock.mockResolvedValue(false);
     setup([account], [incomeTransaction]);
-    fireEvent.click(screen.getByLabelText(/Delete transaction/));
+    chooseRowAction('Delete transaction');
     await waitFor(() => expect(confirmMock).toHaveBeenCalled());
     expect(deleteTransactionMock).not.toHaveBeenCalled();
   });
@@ -660,17 +673,19 @@ describe('TransactionsPage', () => {
     // The fixtures are all dated January 2026; "This month" (the real
     // current date) should filter every one of them out.
     setup([account], [incomeTransaction]);
+    openFilters();
     fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Date range' }));
     fireEvent.click(screen.getByRole('option', { name: 'This month' }));
-    await waitFor(() => expect(screen.getByText('No transactions in this range')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('No transactions match your filters')).toBeInTheDocument());
     expect(screen.queryByText('HDFC Bank')).not.toBeInTheDocument();
   });
 
   it('shows transactions again after switching back to "All time"', async () => {
     setup([account], [incomeTransaction]);
+    openFilters();
     fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Date range' }));
     fireEvent.click(screen.getByRole('option', { name: 'This month' }));
-    await waitFor(() => expect(screen.getByText('No transactions in this range')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('No transactions match your filters')).toBeInTheDocument());
 
     fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Date range' }));
     fireEvent.click(screen.getByRole('option', { name: 'All time' }));
@@ -679,7 +694,7 @@ describe('TransactionsPage', () => {
 
   it('filters the table by a free-text search query (Phase 20)', async () => {
     setup([account, account2], [incomeTransaction, expenseTransaction]);
-    fireEvent.change(screen.getByPlaceholderText(/Search merchant/), {
+    fireEvent.change(screen.getByLabelText('Search transactions'), {
       target: { value: 'Restaurant XYZ' },
     });
     await waitFor(() => expect(screen.queryByText('Acme Corp')).not.toBeInTheDocument());
@@ -688,7 +703,7 @@ describe('TransactionsPage', () => {
 
   it('shows a "no transactions match your filters" message distinct from an empty date range', async () => {
     setup([account], [incomeTransaction]);
-    fireEvent.change(screen.getByPlaceholderText(/Search merchant/), {
+    fireEvent.change(screen.getByLabelText('Search transactions'), {
       target: { value: 'nonexistent merchant' },
     });
     await waitFor(() => expect(screen.getByText('No transactions match your filters')).toBeInTheDocument());
@@ -696,6 +711,7 @@ describe('TransactionsPage', () => {
 
   it('filters the table by transaction type', async () => {
     setup([account], [incomeTransaction, expenseTransaction]);
+    openFilters();
     fireEvent.mouseDown(screen.getByLabelText('Type'));
     fireEvent.click(screen.getByRole('option', { name: 'Expense' }));
     await waitFor(() => expect(screen.queryByText('Acme Corp')).not.toBeInTheDocument());
@@ -706,6 +722,7 @@ describe('TransactionsPage', () => {
     const cashExpense: Transaction = { ...expenseTransaction, id: 't2b', accountId: 'acc-2' };
     setup([account, account2], [expenseTransaction, cashExpense]);
     // expenseTransaction is on account (HDFC Bank), cashExpense on account2 (Cash).
+    openFilters();
     fireEvent.mouseDown(screen.getByLabelText('Account'));
     fireEvent.click(screen.getByRole('option', { name: 'Cash' }));
     // MUI's multi-select keeps the menu (and its "Cash" option) open after a
@@ -714,12 +731,14 @@ describe('TransactionsPage', () => {
     fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
     await waitFor(() => expect(screen.getAllByText('Restaurant XYZ')).toHaveLength(1));
-    expect(screen.getByText('Cash')).toBeInTheDocument();
-    expect(screen.queryByText('HDFC Bank')).not.toBeInTheDocument();
+    const table = screen.getByRole('table', { hidden: true });
+    expect(within(table).getByText('Cash')).toBeInTheDocument();
+    expect(within(table).queryByText('HDFC Bank')).not.toBeInTheDocument();
   });
 
   it('filters the table by a minimum amount', async () => {
     setup([account], [incomeTransaction, expenseTransaction]);
+    openFilters();
     fireEvent.change(screen.getByLabelText('Min amount'), { target: { value: '1000' } });
     await waitFor(() => expect(screen.queryByText('Restaurant XYZ')).not.toBeInTheDocument());
     expect(screen.getByText('Acme Corp')).toBeInTheDocument();
@@ -734,7 +753,7 @@ describe('TransactionsPage', () => {
   it('filters the table by a tag name (Phase 21)', async () => {
     const taggedExpense: Transaction = { ...expenseTransaction, tags: ['vacation'] };
     setup([account], [taggedExpense, incomeTransaction]);
-    fireEvent.change(screen.getByPlaceholderText(/Search merchant/), {
+    fireEvent.change(screen.getByLabelText('Search transactions'), {
       target: { value: 'vacation' },
     });
     await waitFor(() => expect(screen.queryByText('Acme Corp')).not.toBeInTheDocument());
@@ -743,12 +762,12 @@ describe('TransactionsPage', () => {
 
   it('shows a result count and lets the user clear active filters', async () => {
     setup([account], [incomeTransaction, expenseTransaction]);
-    fireEvent.change(screen.getByPlaceholderText(/Search merchant/), {
+    fireEvent.change(screen.getByLabelText('Search transactions'), {
       target: { value: 'Restaurant XYZ' },
     });
     await waitFor(() => expect(screen.getByText('1 matching transaction')).toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all filters' }));
     await waitFor(() => expect(screen.getByText('Acme Corp')).toBeInTheDocument());
     expect(screen.getByText('Restaurant XYZ')).toBeInTheDocument();
   });

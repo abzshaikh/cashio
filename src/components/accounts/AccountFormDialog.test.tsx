@@ -8,7 +8,7 @@ describe('AccountFormDialog', () => {
     render(
       <AccountFormDialog open mode="create" onClose={vi.fn()} onSubmit={vi.fn()} />,
     );
-    expect(screen.getByRole('heading', { name: 'Add Account' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Add account' })).toBeInTheDocument();
     expect(screen.getByLabelText('Opening balance')).not.toBeDisabled();
   });
 
@@ -35,7 +35,7 @@ describe('AccountFormDialog', () => {
         onSubmit={vi.fn()}
       />,
     );
-    expect(screen.getByText('Edit Account')).toBeInTheDocument();
+    expect(screen.getByText('Edit account')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Main Checking')).toBeInTheDocument();
     expect(screen.getByLabelText('Opening balance')).toBeDisabled();
   });
@@ -43,8 +43,8 @@ describe('AccountFormDialog', () => {
   it('shows a validation error and does not submit when the name is blank', async () => {
     const onSubmit = vi.fn();
     render(<AccountFormDialog open mode="create" onClose={vi.fn()} onSubmit={onSubmit} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Add Account' }));
-    await waitFor(() => expect(screen.getByText('Account name is required')).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'Add account' }));
+    await waitFor(() => expect(screen.getByText('Enter an account name')).toBeInTheDocument());
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -53,7 +53,7 @@ describe('AccountFormDialog', () => {
     render(<AccountFormDialog open mode="create" onClose={vi.fn()} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText('Account name'), { target: { value: 'Wallet' } });
     fireEvent.change(screen.getByLabelText('Opening balance'), { target: { value: '250' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Account' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add account' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({ name: 'Wallet', openingBalance: 250 }),
@@ -65,7 +65,7 @@ describe('AccountFormDialog', () => {
     const onSubmit = vi.fn().mockRejectedValue(new Error('Network error'));
     render(<AccountFormDialog open mode="create" onClose={vi.fn()} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText('Account name'), { target: { value: 'Wallet' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Account' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add account' }));
     await waitFor(() => expect(screen.getByText('Network error')).toBeInTheDocument());
   });
 
@@ -77,7 +77,7 @@ describe('AccountFormDialog', () => {
   it('shows credit card fields once the type is set to Credit Card', () => {
     render(<AccountFormDialog open mode="create" onClose={vi.fn()} onSubmit={vi.fn()} />);
     fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Account type' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Credit Card' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Credit card' }));
     expect(screen.getByLabelText('Credit limit')).toBeInTheDocument();
     expect(screen.getByLabelText('Statement day (1–31)')).toBeInTheDocument();
     expect(screen.getByLabelText('Payment due day (1–31)')).toBeInTheDocument();
@@ -88,8 +88,8 @@ describe('AccountFormDialog', () => {
     render(<AccountFormDialog open mode="create" onClose={vi.fn()} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText('Account name'), { target: { value: 'Rewards Card' } });
     fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Account type' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Credit Card' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add Account' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Credit card' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add account' }));
     await waitFor(() =>
       expect(screen.getByText('Enter a credit limit greater than zero')).toBeInTheDocument(),
     );
@@ -101,11 +101,11 @@ describe('AccountFormDialog', () => {
     render(<AccountFormDialog open mode="create" onClose={vi.fn()} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText('Account name'), { target: { value: 'Rewards Card' } });
     fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Account type' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Credit Card' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Credit card' }));
     fireEvent.change(screen.getByLabelText('Credit limit'), { target: { value: '100000' } });
     fireEvent.change(screen.getByLabelText('Statement day (1–31)'), { target: { value: '20' } });
     fireEvent.change(screen.getByLabelText('Payment due day (1–31)'), { target: { value: '5' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Account' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add account' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({ creditLimit: 100000, statementDay: 20, paymentDueDay: 5 }),
@@ -117,7 +117,7 @@ describe('AccountFormDialog', () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(<AccountFormDialog open mode="create" onClose={vi.fn()} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText('Account name'), { target: { value: 'Wallet' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Account' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add account' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({ creditLimit: null, statementDay: null, paymentDueDay: null }),

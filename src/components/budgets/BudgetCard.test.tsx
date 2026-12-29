@@ -77,7 +77,7 @@ describe('BudgetCard', () => {
       />,
     );
     expect(screen.getByText('Monthly essentials')).toBeInTheDocument();
-    expect(screen.getByText('80.0%')).toBeInTheDocument();
+    expect(screen.getByText('80.0% used')).toBeInTheDocument();
     expect(screen.getByText('Warning')).toBeInTheDocument();
   });
 
@@ -132,7 +132,7 @@ describe('BudgetCard', () => {
       />,
     );
     fireEvent.click(screen.getByLabelText('Actions for Monthly essentials'));
-    fireEvent.click(screen.getByText('Edit'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit budget' }));
     expect(onEdit).toHaveBeenCalledWith(overallBudget);
   });
 
@@ -179,7 +179,7 @@ describe('BudgetCard', () => {
       />,
     );
     fireEvent.click(screen.getByLabelText('Actions for Monthly essentials'));
-    fireEvent.click(screen.getByText('Delete'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete budget' }));
     expect(onDelete).toHaveBeenCalledWith(overallBudget);
   });
 });

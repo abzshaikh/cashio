@@ -14,9 +14,9 @@ export const savingsGoalCategoryMeta: Record<
   SavingsGoalCategory,
   { label: string; icon: SvgIconComponent }
 > = {
-  emergency_fund: { label: 'Emergency Fund', icon: SecurityOutlinedIcon },
+  emergency_fund: { label: 'Emergency fund', icon: SecurityOutlinedIcon },
   vacation: { label: 'Vacation', icon: FlightTakeoffOutlinedIcon },
-  major_purchase: { label: 'Major Purchase', icon: ShoppingBagOutlinedIcon },
+  major_purchase: { label: 'Major purchase', icon: ShoppingBagOutlinedIcon },
   home: { label: 'Home', icon: HomeOutlinedIcon },
   vehicle: { label: 'Vehicle', icon: DirectionsCarOutlinedIcon },
   education: { label: 'Education', icon: SchoolOutlinedIcon },

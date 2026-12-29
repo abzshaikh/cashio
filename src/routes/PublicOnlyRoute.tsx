@@ -11,7 +11,7 @@ export function PublicOnlyRoute({ children }: { children: ReactNode }) {
   const { user, initializing } = useAuth();
 
   if (initializing) {
-    return <LoadingState message="Loading…" minHeight="100vh" />;
+    return <LoadingState shape="blank" minHeight="100vh" />;
   }
 
   if (user) {

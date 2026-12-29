@@ -42,7 +42,7 @@ describe('SmartSuggestionsSection', () => {
         onUseCategories={vi.fn()}
       />,
     );
-    expect(screen.getByText('Not enough history yet')).toBeInTheDocument();
+    expect(screen.getByText(/Not enough history yet/)).toBeInTheDocument();
   });
 
   it('shows an overall suggestion and calls onUseOverall', () => {
@@ -57,8 +57,8 @@ describe('SmartSuggestionsSection', () => {
         onUseCategories={vi.fn()}
       />,
     );
-    expect(screen.getByText('Overall monthly budget')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    expect(screen.getByText('Whole month')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Create budget for the whole month' }));
     expect(onUseOverall).toHaveBeenCalledWith(30000); // 90000/3=30000, nearest 5000 -> 30000
   });
 
@@ -77,11 +77,11 @@ describe('SmartSuggestionsSection', () => {
       />,
     );
     expect(screen.getByText('Food')).toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText('Use suggestion for Food'));
+    fireEvent.click(screen.getByLabelText('Create budget for Food'));
     expect(onUseCategories).toHaveBeenCalledWith([{ categoryId: 'food', suggestedAmount: 30000 }]);
   });
 
-  it('"Create from all" passes every category suggestion at once', () => {
+  it('creating from all passes every category suggestion at once', () => {
     const today = new Date();
     const lastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 10);
     const onUseCategories = vi.fn();
@@ -96,7 +96,7 @@ describe('SmartSuggestionsSection', () => {
         onUseCategories={onUseCategories}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Create from all' }));
+    fireEvent.click(screen.getByRole('button', { name: /Create one budget from all/ }));
     expect(onUseCategories).toHaveBeenCalledWith([
       { categoryId: 'food', suggestedAmount: 30000 },
       { categoryId: 'transport', suggestedAmount: 10000 },

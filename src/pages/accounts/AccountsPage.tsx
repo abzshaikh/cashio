@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Grid from '@mui/material/Grid';
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
-import CreditCardOutlinedIcon from '@mui/icons-material/CreditCardOutlined';
-import CreditScoreOutlinedIcon from '@mui/icons-material/CreditScoreOutlined';
+import Paper from '@mui/material/Paper';
+import { RecordList } from '../../components/common/RecordList';
+import { SummaryLine, type SummaryItem } from '../../components/common/SummaryLine';
+import { accountTypeMeta } from '../../config/accountTypes';
 import { PageHeader } from '../../components/common/PageHeader';
 import { LoadingState } from '../../components/common/LoadingState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { EmptyState } from '../../components/common/EmptyState';
-import { StatCard } from '../../components/common/StatCard';
 import { CurrencyText } from '../../components/common/CurrencyText';
 import { AccountCard } from '../../components/accounts/AccountCard';
 import { AccountFormDialog } from '../../components/accounts/AccountFormDialog';
@@ -27,7 +27,21 @@ import { sumBalancesByCurrency } from '../../utils/accountFormatting';
 import { getCreditCardProgress } from '../../utils/creditCardCalculations';
 import { toMajorUnits } from '../../utils/money';
 import type { AccountFormValues, AccountSubmitValues } from '../../schemas/accountSchemas';
-import type { Account } from '../../types/account';
+import type { Account, AccountType } from '../../types/account';
+import { getActionErrorMessage } from '../../utils/errorMessages';
+
+const CASH_TYPES: AccountType[] = ['bank', 'savings', 'cash', 'wallet'];
+
+const ACCOUNT_GROUPS = [
+  { label: 'Bank and cash', includes: (account: Account) => CASH_TYPES.includes(account.type) },
+  { label: 'Credit cards', includes: (account: Account) => account.type === 'credit_card' },
+  { label: 'Investments', includes: (account: Account) => account.type === 'investment' },
+  { label: 'Other', includes: (account: Account) => account.type === 'other' },
+];
+
+function getAccountSearchText(account: Account): string {
+  return [account.name, account.institution, accountTypeMeta[account.type].label, account.accountNumber].join(' ');
+}
 
 export function AccountsPage() {
   const { user, profile } = useAuth();
@@ -130,9 +144,9 @@ export function AccountsPage() {
 
   const handleDelete = async (account: Account) => {
     const confirmed = await confirm({
-      title: 'Delete account?',
-      message: `This permanently deletes "${account.name}". This does not delete any transactions already recorded against it.`,
-      confirmLabel: 'Delete',
+      title: `Delete account “${account.name}”?`,
+      message: 'The account and its balance are removed for good. Transactions recorded against it stay in your history.',
+      confirmLabel: 'Delete account',
       destructive: true,
     });
     if (!confirmed) return;
@@ -140,7 +154,7 @@ export function AccountsPage() {
       await deleteAccount(account.id);
       success('Account deleted');
     } catch (error) {
-      notifyError(error instanceof Error ? error.message : 'Failed to delete account.');
+      notifyError(getActionErrorMessage(error, 'We couldn’t delete account. Check your connection and try again.'));
     }
   };
 
@@ -163,75 +177,60 @@ export function AccountsPage() {
 
   const currency = profile?.currency ?? 'INR';
 
+  const summary: SummaryItem[] = [
+    ...Object.entries(totalsByCurrency).map(([balanceCurrency, total]) => ({
+      label: Object.keys(totalsByCurrency).length > 1 ? `Total balance (${balanceCurrency})` : 'Total balance',
+      value: <CurrencyText amount={total} currency={balanceCurrency} />,
+    })),
+    ...(creditCardTotals.count > 0
+      ? [
+          { label: 'Card debt', value: <CurrencyText amount={creditCardTotals.debt} currency={currency} /> },
+          { label: 'Available credit', value: <CurrencyText amount={creditCardTotals.available} currency={currency} /> },
+        ]
+      : []),
+  ];
+
   return (
     <Box>
       <PageHeader
         title="Accounts"
-        subtitle="Bank accounts, cash, credit cards and more."
+        subtitle="Bank accounts, cash, cards and investments, with what each one holds today."
         actions={
           <Button variant="contained" startIcon={<AddOutlinedIcon />} onClick={openCreateDialog}>
-            Add Account
+            Add account
           </Button>
         }
+        meta={summary.length > 0 ? <SummaryLine items={summary} /> : undefined}
       />
 
-      {Object.keys(totalsByCurrency).length > 0 && (
-        <Grid container spacing={2} sx={{ mb: creditCardTotals.count > 0 ? 2 : 3 }}>
-          {Object.entries(totalsByCurrency).map(([balanceCurrency, total]) => (
-            <Grid key={balanceCurrency} size={{ xs: 12, sm: 6, md: 3 }}>
-              <StatCard
-                label={`Total balance (${balanceCurrency})`}
-                value={<CurrencyText amount={total} currency={balanceCurrency} />}
-                icon={AccountBalanceWalletOutlinedIcon}
-              />
-            </Grid>
-          ))}
-        </Grid>
-      )}
+      {loadError && <ErrorState error={loadError} onRetry={() => setReloadKey((k) => k + 1)} />}
 
-      {creditCardTotals.count > 0 && (
-        <Grid container spacing={2} sx={{ mb: 3 }}>
-          <Grid size={{ xs: 12, sm: 6 }}>
-            <StatCard
-              label="Total credit card debt"
-              value={<CurrencyText amount={creditCardTotals.debt} currency={currency} />}
-              icon={CreditCardOutlinedIcon}
-              color="warning"
-            />
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6 }}>
-            <StatCard
-              label="Total available credit"
-              value={<CurrencyText amount={creditCardTotals.available} currency={currency} />}
-              icon={CreditScoreOutlinedIcon}
-              color="primary"
-            />
-          </Grid>
-        </Grid>
-      )}
-
-      {loadError && <ErrorState description={loadError.message} onRetry={() => setReloadKey((k) => k + 1)} />}
-
-      {!loadError && accounts === null && <LoadingState message="Loading accounts…" />}
+      {!loadError && accounts === null && <LoadingState message="Loading accounts" />}
 
       {!loadError && accounts !== null && accounts.length === 0 && (
-        <EmptyState
-          icon={<AccountBalanceWalletOutlinedIcon fontSize="inherit" />}
-          title="No accounts yet"
-          description="Add your first bank account, cash wallet, or credit card to start tracking balances."
-          actionLabel="Add Account"
-          onAction={openCreateDialog}
-        />
+        <Paper variant="outlined" sx={{ borderRadius: 1.5 }}>
+          <EmptyState
+            icon={<AccountBalanceWalletOutlinedIcon fontSize="inherit" />}
+            title="No accounts yet"
+            description="Add a bank account, card or cash wallet. Every transaction belongs to one, and balances update as you log."
+            actionLabel="Add account"
+            onAction={openCreateDialog}
+          />
+        </Paper>
       )}
 
       {!loadError && accounts !== null && accounts.length > 0 && (
-        <Grid container spacing={2}>
-          {accounts.map((account) => (
-            <Grid key={account.id} size={{ xs: 12, sm: 6, md: 4 }}>
-              <AccountCard account={account} onEdit={openEditDialog} onDelete={handleDelete} />
-            </Grid>
-          ))}
-        </Grid>
+        <RecordList
+          items={accounts}
+          getKey={(account) => account.id}
+          getSearchText={getAccountSearchText}
+          searchLabel="Search accounts"
+          noun="accounts"
+          groups={ACCOUNT_GROUPS}
+          renderItem={(account) => (
+            <AccountCard account={account} onEdit={openEditDialog} onDelete={handleDelete} />
+          )}
+        />
       )}
 
       <AccountFormDialog

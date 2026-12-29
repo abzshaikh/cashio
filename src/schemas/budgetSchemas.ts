@@ -48,7 +48,7 @@ export const budgetFormSchema = z
     path: ['items'],
   })
   .refine((data) => data.warningThreshold <= data.overThreshold, {
-    message: 'Must be at or below the over-budget threshold',
+    message: 'Use a figure at or below “Over budget at”',
     path: ['warningThreshold'],
   });
 export type BudgetFormValues = z.infer<typeof budgetFormSchema>;

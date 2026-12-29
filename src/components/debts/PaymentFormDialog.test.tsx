@@ -6,14 +6,14 @@ import { PaymentFormDialog } from './PaymentFormDialog';
 describe('PaymentFormDialog', () => {
   it('shows the lender name in the title', () => {
     render(<PaymentFormDialog open lenderName="Acme Bank" onClose={vi.fn()} onSubmit={vi.fn()} />);
-    expect(screen.getByText('Record a payment to "Acme Bank"')).toBeInTheDocument();
+    expect(screen.getByText('Record a payment to “Acme Bank”')).toBeInTheDocument();
   });
 
   it('requires a positive amount', async () => {
     const onSubmit = vi.fn();
     render(<PaymentFormDialog open lenderName="Acme Bank" onClose={vi.fn()} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '0' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Record payment' }));
     await waitFor(() =>
       expect(screen.getByText('Amount must be greater than zero')).toBeInTheDocument(),
     );
@@ -27,7 +27,7 @@ describe('PaymentFormDialog', () => {
     fireEvent.change(screen.getByLabelText('Note (optional)'), {
       target: { value: 'Extra principal' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Record payment' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({ amount: 2000, note: 'Extra principal' }),
@@ -39,7 +39,7 @@ describe('PaymentFormDialog', () => {
     const onSubmit = vi.fn().mockRejectedValue(new Error('Network error'));
     render(<PaymentFormDialog open lenderName="Acme Bank" onClose={vi.fn()} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '2000' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Record payment' }));
     await waitFor(() => expect(screen.getByText('Network error')).toBeInTheDocument());
   });
 

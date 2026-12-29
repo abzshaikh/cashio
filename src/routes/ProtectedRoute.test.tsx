@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
+import { renderWithProviders as render } from '../test/renderWithProviders';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './ProtectedRoute';
 
@@ -43,6 +44,21 @@ describe('ProtectedRoute', () => {
   it('renders children when signed in', () => {
     useAuthMock.mockReturnValue({ user: { uid: '123' }, initializing: false });
     renderAt('/budgets');
+    expect(screen.getByText('Protected content')).toBeInTheDocument();
+  });
+
+  it('shows the public landing page at the home address when signed out', async () => {
+    useAuthMock.mockReturnValue({ user: null, initializing: false });
+    renderAt('/');
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Know where your money went');
+    expect(screen.getAllByRole('link', { name: 'Create account' })[0]).toHaveAttribute('href', '/register');
+    expect(screen.getAllByRole('link', { name: 'Sign in' })[0]).toHaveAttribute('href', '/login');
+    expect(screen.queryByText('Protected content')).not.toBeInTheDocument();
+  });
+
+  it('goes straight to the app at the home address when signed in', () => {
+    useAuthMock.mockReturnValue({ user: { uid: '123' }, initializing: false });
+    renderAt('/');
     expect(screen.getByText('Protected content')).toBeInTheDocument();
   });
 });

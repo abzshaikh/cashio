@@ -31,7 +31,7 @@ describe('BudgetTemplatesSection', () => {
   it('shows an empty state when there are no templates', () => {
     useBudgetTemplatesMock.mockReturnValue({ templates: [], error: null, reload: vi.fn() });
     render(<BudgetTemplatesSection onUse={vi.fn()} onDelete={vi.fn()} />);
-    expect(screen.getByText('No templates yet')).toBeInTheDocument();
+    expect(screen.getByText(/^No templates yet/)).toBeInTheDocument();
   });
 
   it('shows an error state when loading fails', () => {
@@ -41,7 +41,7 @@ describe('BudgetTemplatesSection', () => {
       reload: vi.fn(),
     });
     render(<BudgetTemplatesSection onUse={vi.fn()} onDelete={vi.fn()} />);
-    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.getByText('We couldn’t load this')).toBeInTheDocument();
   });
 
   it('renders a row per template and calls onUse/onDelete', () => {

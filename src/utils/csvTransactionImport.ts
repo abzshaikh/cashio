@@ -287,7 +287,7 @@ export function parseImportRow(
     const merchant = truncate(get('payee'), 120, 'Merchant', warnings);
     const { value: category, matched } = matchExpenseCategory(categories, categoryRaw);
     if (categoryRaw && !matched) {
-      warnings.push(`Category "${categoryRaw}" wasn't found — used "Other" instead.`);
+      warnings.push(`Category "${categoryRaw}" wasn’t found, so “Other” is used.`);
     }
     const expenseInput: NewExpenseInput = {
       amount,
@@ -314,7 +314,7 @@ export function parseImportRow(
   const source = truncate(get('payee'), 120, 'Source', warnings);
   const { value: category, matched } = matchIncomeCategory(categoryRaw);
   if (categoryRaw && !matched) {
-    warnings.push(`Category "${categoryRaw}" wasn't found — used "Other Income" instead.`);
+    warnings.push(`Category "${categoryRaw}" wasn’t found, so “Other income” is used.`);
   }
   const incomeInput: NewIncomeInput = {
     amount,

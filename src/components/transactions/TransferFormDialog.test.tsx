@@ -44,7 +44,7 @@ describe('TransferFormDialog', () => {
         onSubmit={vi.fn()}
       />,
     );
-    expect(screen.getByRole('heading', { name: 'Add Transfer' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Add transfer' })).toBeInTheDocument();
   });
 
   it('renders the edit title and populates initial values', () => {
@@ -68,7 +68,7 @@ describe('TransferFormDialog', () => {
         onSubmit={vi.fn()}
       />,
     );
-    expect(screen.getByRole('heading', { name: 'Edit Transfer' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Edit transfer' })).toBeInTheDocument();
     expect(screen.getByDisplayValue('1000')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Move to savings')).toBeInTheDocument();
   });
@@ -79,14 +79,14 @@ describe('TransferFormDialog', () => {
       <TransferFormDialog
         open
         mode="create"
-        accountOptions={accountOptions}
+        accountOptions={[]}
         tags={tags}
         onClose={vi.fn()}
         onSubmit={onSubmit}
       />,
     );
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '100' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Transfer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add transfer' }));
     await waitFor(() => expect(screen.getByText('Select a source account')).toBeInTheDocument());
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -102,11 +102,11 @@ describe('TransferFormDialog', () => {
         onSubmit={vi.fn()}
       />,
     );
-    fireEvent.mouseDown(screen.getByLabelText('From Account'));
+    fireEvent.mouseDown(screen.getByLabelText('From account'));
     fireEvent.click(screen.getByRole('option', { name: 'HDFC Bank' }));
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
 
-    fireEvent.mouseDown(screen.getByLabelText('To Account'));
+    fireEvent.mouseDown(screen.getByLabelText('To account'));
     expect(screen.queryByRole('option', { name: 'HDFC Bank' })).not.toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Cash' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'ICICI Bank' })).toBeInTheDocument();
@@ -125,12 +125,12 @@ describe('TransferFormDialog', () => {
       />,
     );
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '500' } });
-    fireEvent.mouseDown(screen.getByLabelText('From Account'));
+    fireEvent.mouseDown(screen.getByLabelText('From account'));
     fireEvent.click(screen.getByRole('option', { name: 'HDFC Bank' }));
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
-    fireEvent.mouseDown(screen.getByLabelText('To Account'));
+    fireEvent.mouseDown(screen.getByLabelText('To account'));
     fireEvent.click(screen.getByRole('option', { name: 'Cash' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add Transfer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add transfer' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({ amount: 500, fromAccountId: 'acc-1', toAccountId: 'acc-2' }),
@@ -151,12 +151,12 @@ describe('TransferFormDialog', () => {
       />,
     );
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '100' } });
-    fireEvent.mouseDown(screen.getByLabelText('From Account'));
+    fireEvent.mouseDown(screen.getByLabelText('From account'));
     fireEvent.click(screen.getByRole('option', { name: 'HDFC Bank' }));
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
-    fireEvent.mouseDown(screen.getByLabelText('To Account'));
+    fireEvent.mouseDown(screen.getByLabelText('To account'));
     fireEvent.click(screen.getByRole('option', { name: 'Cash' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add Transfer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add transfer' }));
     await waitFor(() => expect(screen.getByText('Network error')).toBeInTheDocument());
   });
 
@@ -173,10 +173,10 @@ describe('TransferFormDialog', () => {
       />,
     );
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '500' } });
-    fireEvent.mouseDown(screen.getByLabelText('From Account'));
+    fireEvent.mouseDown(screen.getByLabelText('From account'));
     fireEvent.click(screen.getByRole('option', { name: 'HDFC Bank' }));
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
-    fireEvent.mouseDown(screen.getByLabelText('To Account'));
+    fireEvent.mouseDown(screen.getByLabelText('To account'));
     fireEvent.click(screen.getByRole('option', { name: 'Cash' }));
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
 
@@ -185,7 +185,7 @@ describe('TransferFormDialog', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Vacation' }));
     expect(screen.getByText('Vacation')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add Transfer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add transfer' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ tags: ['vacation'] })),
     );

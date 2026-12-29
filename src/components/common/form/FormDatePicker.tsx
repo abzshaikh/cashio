@@ -24,6 +24,7 @@ export function FormDatePicker<T extends FieldValues>({
           value={field.value ?? null}
           onChange={field.onChange}
           disabled={disabled}
+          format="d MMM yyyy"
           slotProps={{
             textField: {
               fullWidth: true,

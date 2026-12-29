@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box';
-import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
-import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
 
 interface EmptyStateProps {
@@ -10,6 +10,9 @@ interface EmptyStateProps {
   description?: string;
   actionLabel?: string;
   onAction?: () => void;
+  /** Quieter second way forward, e.g. "Import CSV" beside "Add transaction". */
+  secondaryActionLabel?: string;
+  onSecondaryAction?: () => void;
 }
 
 export function EmptyState({
@@ -18,6 +21,8 @@ export function EmptyState({
   description,
   actionLabel,
   onAction,
+  secondaryActionLabel,
+  onSecondaryAction,
 }: EmptyStateProps) {
   return (
     <Box
@@ -26,28 +31,39 @@ export function EmptyState({
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 1,
         textAlign: 'center',
         minHeight: 240,
         width: '100%',
-        p: 3,
+        px: 3,
+        py: 4,
       }}
     >
-      <Box sx={{ color: 'text.disabled', fontSize: 40, lineHeight: 1 }}>
-        {icon ?? <InboxOutlinedIcon fontSize="inherit" />}
-      </Box>
-      <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+      {icon && (
+        <Box aria-hidden sx={{ color: 'text.secondary', fontSize: 24, lineHeight: 1, mb: 1.5 }}>
+          {icon}
+        </Box>
+      )}
+      <Typography variant="h4" component="h2">
         {title}
       </Typography>
       {description && (
-        <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 360 }}>
+        <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5, maxWidth: '48ch' }}>
           {description}
         </Typography>
       )}
-      {actionLabel && onAction && (
-        <Button variant="contained" size="small" onClick={onAction} sx={{ mt: 1 }}>
-          {actionLabel}
-        </Button>
+      {(actionLabel || secondaryActionLabel) && (
+        <Stack direction="row" spacing={1} useFlexGap sx={{ mt: 2, flexWrap: 'wrap', justifyContent: 'center' }}>
+          {secondaryActionLabel && onSecondaryAction && (
+            <Button variant="outlined" onClick={onSecondaryAction}>
+              {secondaryActionLabel}
+            </Button>
+          )}
+          {actionLabel && onAction && (
+            <Button variant="contained" onClick={onAction}>
+              {actionLabel}
+            </Button>
+          )}
+        </Stack>
       )}
     </Box>
   );

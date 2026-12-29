@@ -9,19 +9,19 @@ function makeFirebaseError(code: string) {
 describe('getAuthErrorMessage', () => {
   it('maps invalid-credential to a generic incorrect-login message', () => {
     expect(getAuthErrorMessage(makeFirebaseError('auth/invalid-credential'))).toBe(
-      'Incorrect email or password.',
+      'That email and password don’t match. Check both, or reset your password.',
     );
   });
 
   it('maps email-already-in-use', () => {
     expect(getAuthErrorMessage(makeFirebaseError('auth/email-already-in-use'))).toMatch(
-      /already exists/,
+      /already an account/,
     );
   });
 
   it('falls back to a generic message for unknown Firebase error codes', () => {
     expect(getAuthErrorMessage(makeFirebaseError('auth/some-new-code'))).toBe(
-      'Something went wrong. Please try again.',
+      'Something went wrong on our end. Try again.',
     );
   });
 
@@ -30,6 +30,6 @@ describe('getAuthErrorMessage', () => {
   });
 
   it('falls back for non-Error values', () => {
-    expect(getAuthErrorMessage('nope')).toBe('Something went wrong. Please try again.');
+    expect(getAuthErrorMessage('nope')).toBe('Something went wrong on our end. Try again.');
   });
 });

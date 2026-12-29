@@ -1,13 +1,8 @@
 import { useState } from 'react';
 import { useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import Dialog from '@mui/material/Dialog';
-import DialogTitle from '@mui/material/DialogTitle';
-import DialogContent from '@mui/material/DialogContent';
-import DialogActions from '@mui/material/DialogActions';
-import Button from '@mui/material/Button';
-import Stack from '@mui/material/Stack';
-import Alert from '@mui/material/Alert';
+import { SlideOver, SlideOverForm } from '../common/SlideOver';
+import { useFormDraft } from '../../hooks/useFormDraft';
 import { FormTextField } from '../common/form/FormTextField';
 import { FormSelect } from '../common/form/FormSelect';
 import { FormDatePicker } from '../common/form/FormDatePicker';
@@ -17,6 +12,7 @@ import {
   type LiabilityFormValues,
 } from '../../schemas/liabilitySchemas';
 import { liabilityTypeOptions } from '../../config/liabilityTypes';
+import { getActionErrorMessage } from '../../utils/errorMessages';
 
 interface LiabilityFormDialogProps {
   open: boolean;
@@ -36,64 +32,55 @@ export function LiabilityFormDialog({
   onSubmit,
 }: LiabilityFormDialogProps) {
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
+    <SlideOver open={open} onClose={onClose}>
       {open && (
-        <LiabilityFormFields mode={mode} initialValues={initialValues} onClose={onClose} onSubmit={onSubmit} />
+        <LiabilityFormFields mode={mode} initialValues={initialValues} onSubmit={onSubmit} />
       )}
-    </Dialog>
+    </SlideOver>
   );
 }
 
-type LiabilityFormFieldsProps = Omit<LiabilityFormDialogProps, 'open'>;
+type LiabilityFormFieldsProps = Omit<LiabilityFormDialogProps, 'open' | 'onClose'>;
 
-function LiabilityFormFields({ mode, initialValues, onClose, onSubmit }: LiabilityFormFieldsProps) {
+function LiabilityFormFields({ mode, initialValues, onSubmit }: LiabilityFormFieldsProps) {
   const [formError, setFormError] = useState<string | null>(null);
 
+  const form = useForm<LiabilityFormValues>({
+    mode: 'onTouched',
+    resolver: zodResolver(liabilityFormSchema) as Resolver<LiabilityFormValues>,
+    defaultValues: initialValues ?? defaultLiabilityFormValues,
+  });
   const {
     control,
     handleSubmit,
     formState: { isSubmitting },
-  } = useForm<LiabilityFormValues>({
-    resolver: zodResolver(liabilityFormSchema) as Resolver<LiabilityFormValues>,
-    defaultValues: initialValues ?? defaultLiabilityFormValues,
-  });
+  } = form;
+  const draft = useFormDraft(form, mode === 'create' ? 'liability' : null);
 
   const submit = async (values: LiabilityFormValues) => {
     setFormError(null);
     try {
       await onSubmit(values);
+      draft.clear();
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : 'Something went wrong.');
+      setFormError(getActionErrorMessage(error));
     }
   };
 
   return (
-    <>
-      <DialogTitle>{mode === 'create' ? 'Add Liability' : 'Edit Liability'}</DialogTitle>
-      <DialogContent>
-        <Stack
-          component="form"
-          id="liability-form"
-          spacing={2.5}
-          sx={{ mt: 0.5 }}
-          onSubmit={handleSubmit(submit)}
-          noValidate
-        >
-          {formError && <Alert severity="error">{formError}</Alert>}
-          <FormSelect name="type" control={control} label="Type" options={liabilityTypeOptions} />
-          <FormTextField name="label" control={control} label="Label" placeholder="e.g. Back taxes" autoFocus />
-          <FormTextField name="value" control={control} label="Amount owed" type="number" />
-          <FormDatePicker name="asOf" control={control} label="As of" />
-        </Stack>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onClose} color="inherit">
-          Cancel
-        </Button>
-        <Button type="submit" form="liability-form" variant="contained" loading={isSubmitting}>
-          {mode === 'create' ? 'Add Liability' : 'Save changes'}
-        </Button>
-      </DialogActions>
-    </>
+    <SlideOverForm
+      title={mode === 'create' ? 'Add liability' : 'Edit liability'}
+      formId="liability-form"
+      submitLabel={mode === 'create' ? 'Add liability' : 'Save changes'}
+      submitting={isSubmitting}
+      error={formError}
+      draft={draft}
+      onSubmit={handleSubmit(submit)}
+    >
+      <FormSelect name="type" control={control} label="Type" options={liabilityTypeOptions} />
+      <FormTextField name="label" control={control} label="Label" placeholder="e.g. Back taxes" autoFocus />
+      <FormTextField name="value" control={control} label="Amount owed" type="number" />
+      <FormDatePicker name="asOf" control={control} label="As of" />
+    </SlideOverForm>
   );
 }

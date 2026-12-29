@@ -123,7 +123,8 @@ const budget: Budget = {
   name: 'Monthly essentials',
   period: 'monthly',
   startDate: `${thisMonth}-01`,
-  endDate: `${thisMonth}-28`,
+  // The real last day, so the budget is active whatever day this runs.
+  endDate: `${thisMonth}-${pad(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate())}`,
   scope: 'overall',
   overallAmount: 1000,
   items: [],
@@ -183,19 +184,19 @@ beforeEach(() => {
 describe('DashboardPage', () => {
   it('shows a loading state while data is still loading', () => {
     setup({ transactions: null });
-    expect(screen.getByText('Loading your dashboard…')).toBeInTheDocument();
+    expect(screen.getByText('Loading dashboard')).toBeInTheDocument();
   });
 
   it('shows an error state when a subscription fails', () => {
     setup({ accountsError: new Error('Failed to load') });
-    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.getByText('We couldn’t load this')).toBeInTheDocument();
   });
 
   it('shows total balance, income, expenses and net for the current month', () => {
     setup();
-    expect(screen.getByText('Total balance (INR)')).toBeInTheDocument();
+    expect(screen.getByText('Total balance')).toBeInTheDocument();
     expect(screen.getByText('Income this month')).toBeInTheDocument();
-    expect(screen.getByText('Expenses this month')).toBeInTheDocument();
+    expect(screen.getByText('Spending this month')).toBeInTheDocument();
     expect(screen.getByText('Net this month')).toBeInTheDocument();
   });
 
@@ -210,9 +211,7 @@ describe('DashboardPage', () => {
 
   it('shows an empty message when there are no active budgets', () => {
     setup({ budgets: [] });
-    expect(
-      screen.getByText("No budgets are active for today's date. Create one from the Budgets page."),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/^No budget covers today/)).toBeInTheDocument();
   });
 
   it('lists recent transactions', () => {
@@ -223,7 +222,7 @@ describe('DashboardPage', () => {
 
   it('shows an empty message when there are no transactions', () => {
     setup({ transactions: [] });
-    expect(screen.getByText('No transactions recorded yet.')).toBeInTheDocument();
+    expect(screen.getByText(/^Nothing recorded yet/)).toBeInTheDocument();
   });
 
   it('shows a category breakdown for this month\'s spending', () => {
@@ -233,28 +232,28 @@ describe('DashboardPage', () => {
 
   it('only renders the widgets listed in settings, in that order', () => {
     setup({ dashboardWidgets: ['categorySpending'] });
-    expect(screen.getByText('Spending by category (this month)')).toBeInTheDocument();
+    expect(screen.getByText('Spending by category')).toBeInTheDocument();
     expect(screen.queryByText('Active budgets')).not.toBeInTheDocument();
     expect(screen.queryByText('Recent transactions')).not.toBeInTheDocument();
   });
 
   it('shows an empty state with a Customize action when every widget is hidden', () => {
     setup({ dashboardWidgets: [] });
-    expect(screen.getByText('All dashboard sections are hidden')).toBeInTheDocument();
+    expect(screen.getByText('All sections are hidden')).toBeInTheDocument();
     expect(screen.queryByText('Active budgets')).not.toBeInTheDocument();
   });
 
   it('opens the customize dialog from the header button', () => {
     setup();
     fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
-    expect(screen.getByRole('heading', { name: 'Customize Dashboard' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Customize dashboard' })).toBeInTheDocument();
   });
 
   it('saves a new widget order through the customize dialog', async () => {
     setup();
     fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
-    fireEvent.click(screen.getByLabelText('Recent transactions'));
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Recent transactions' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save layout' }));
 
     await waitFor(() =>
       expect(updateSettingsMock).toHaveBeenCalledWith(

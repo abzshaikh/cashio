@@ -71,14 +71,14 @@ describe('NotificationBell', () => {
   it('opens the popover and shows an empty state with no notifications', () => {
     mockNotifications = [];
     render(<NotificationBell />);
-    fireEvent.click(screen.getByLabelText('Notifications'));
+    fireEvent.click(screen.getByRole('button', { name: /^Notifications/ }));
     expect(screen.getByText(/all caught up/)).toBeInTheDocument();
   });
 
   it('lists notifications when opened', () => {
     mockNotifications = [makeNotification()];
     render(<NotificationBell />);
-    fireEvent.click(screen.getByLabelText('Notifications'));
+    fireEvent.click(screen.getByRole('button', { name: /^Notifications/ }));
     expect(screen.getByText('Budget exceeded')).toBeInTheDocument();
     expect(screen.getByText('You have gone over your Groceries budget.')).toBeInTheDocument();
   });
@@ -86,7 +86,7 @@ describe('NotificationBell', () => {
   it('marks a notification read and navigates to its action path when clicked', async () => {
     mockNotifications = [makeNotification()];
     render(<NotificationBell />);
-    fireEvent.click(screen.getByLabelText('Notifications'));
+    fireEvent.click(screen.getByRole('button', { name: /^Notifications/ }));
     fireEvent.click(screen.getByText('Budget exceeded'));
     await waitFor(() => expect(markNotificationReadMock).toHaveBeenCalledWith('n1'));
     expect(navigateMock).toHaveBeenCalledWith('/budgets');
@@ -95,7 +95,7 @@ describe('NotificationBell', () => {
   it('does not re-mark an already-read notification, but still navigates', async () => {
     mockNotifications = [makeNotification({ read: true })];
     render(<NotificationBell />);
-    fireEvent.click(screen.getByLabelText('Notifications'));
+    fireEvent.click(screen.getByRole('button', { name: /^Notifications/ }));
     fireEvent.click(screen.getByText('Budget exceeded'));
     expect(markNotificationReadMock).not.toHaveBeenCalled();
     expect(navigateMock).toHaveBeenCalledWith('/budgets');
@@ -104,7 +104,7 @@ describe('NotificationBell', () => {
   it('deletes a notification without navigating when its delete button is clicked', async () => {
     mockNotifications = [makeNotification()];
     render(<NotificationBell />);
-    fireEvent.click(screen.getByLabelText('Notifications'));
+    fireEvent.click(screen.getByRole('button', { name: /^Notifications/ }));
     fireEvent.click(screen.getByLabelText('Delete notification: Budget exceeded'));
     await waitFor(() => expect(deleteNotificationMock).toHaveBeenCalledWith('n1'));
     expect(navigateMock).not.toHaveBeenCalled();
@@ -113,7 +113,7 @@ describe('NotificationBell', () => {
   it('marks all as read, and disables the action when nothing is unread', async () => {
     mockNotifications = [makeNotification({ id: 'n1', read: false }), makeNotification({ id: 'n2', read: true })];
     render(<NotificationBell />);
-    fireEvent.click(screen.getByLabelText('Notifications'));
+    fireEvent.click(screen.getByRole('button', { name: /^Notifications/ }));
     const markAllButton = screen.getByRole('button', { name: 'Mark all as read' });
     expect(markAllButton).not.toBeDisabled();
     fireEvent.click(markAllButton);
@@ -125,14 +125,14 @@ describe('NotificationBell', () => {
   it('disables "Mark all as read" when there is nothing unread', () => {
     mockNotifications = [makeNotification({ read: true })];
     render(<NotificationBell />);
-    fireEvent.click(screen.getByLabelText('Notifications'));
+    fireEvent.click(screen.getByRole('button', { name: /^Notifications/ }));
     expect(screen.getByRole('button', { name: 'Mark all as read' })).toBeDisabled();
   });
 
   it('navigates to Insights via "View all insights"', () => {
     mockNotifications = [makeNotification()];
     render(<NotificationBell />);
-    fireEvent.click(screen.getByLabelText('Notifications'));
+    fireEvent.click(screen.getByRole('button', { name: /^Notifications/ }));
     fireEvent.click(screen.getByRole('button', { name: 'View all insights' }));
     expect(navigateMock).toHaveBeenCalledWith('/insights');
   });
@@ -141,10 +141,10 @@ describe('NotificationBell', () => {
     mockNotifications = [makeNotification()];
     markNotificationReadMock.mockRejectedValue(new Error('fail'));
     render(<NotificationBell />);
-    fireEvent.click(screen.getByLabelText('Notifications'));
+    fireEvent.click(screen.getByRole('button', { name: /^Notifications/ }));
     fireEvent.click(screen.getByText('Budget exceeded'));
     await waitFor(() =>
-      expect(notifyError).toHaveBeenCalledWith('Failed to mark notification as read.'),
+      expect(notifyError).toHaveBeenCalledWith('We couldn’t mark that as read. Check your connection and try again.'),
     );
   });
 });

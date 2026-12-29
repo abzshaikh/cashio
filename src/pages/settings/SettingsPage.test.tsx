@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { screen, fireEvent, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { renderWithProviders as render } from '../../test/renderWithProviders';
 import { NotificationProvider } from '../../context/NotificationContext';
 import { SettingsPage } from './SettingsPage';
 
@@ -54,7 +56,8 @@ const baseProfile = {
   updatedAt: '',
 };
 
-function renderPage(updateProfile = vi.fn().mockResolvedValue(undefined)) {
+function renderPage({ url = '/settings' } = {}) {
+  const updateProfile = vi.fn().mockResolvedValue(undefined);
   useAuthMock.mockReturnValue({
     user: { uid: 'user-1', email: 'ada@example.com' },
     profile: baseProfile,
@@ -88,9 +91,11 @@ function renderPage(updateProfile = vi.fn().mockResolvedValue(undefined)) {
   });
   useAccountsMock.mockReturnValue({ accounts: [], error: null, reload: vi.fn() });
   render(
-    <NotificationProvider>
-      <SettingsPage />
-    </NotificationProvider>,
+    <MemoryRouter initialEntries={[url]}>
+      <NotificationProvider>
+        <SettingsPage />
+      </NotificationProvider>
+    </MemoryRouter>,
   );
   return { updateProfile };
 }
@@ -103,9 +108,23 @@ describe('SettingsPage', () => {
     expect(screen.getByDisplayValue('ada@example.com')).toBeInTheDocument();
   });
 
-  it('disables Save changes until a field is edited', () => {
+  it('says so, and saves nothing, when nothing was edited', async () => {
+    const { updateProfile } = renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(screen.getByText(/^Nothing to save/)).toBeInTheDocument());
+    expect(updateProfile).not.toHaveBeenCalled();
+  });
+
+  it('opens the section named in the address', () => {
+    renderPage({ url: '/settings?section=tags' });
+    expect(screen.getByText('No tags yet')).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('Ada')).not.toBeInTheDocument();
+  });
+
+  it('switches section from the settings menu', () => {
     renderPage();
-    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('link', { name: 'Preferences' }));
+    expect(screen.getByRole('button', { name: 'Save preferences' })).toBeInTheDocument();
   });
 
   it('saves edited fields and shows a success toast', async () => {

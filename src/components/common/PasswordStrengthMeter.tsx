@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box';
-import LinearProgress from '@mui/material/LinearProgress';
 import Typography from '@mui/material/Typography';
+import { Meter } from './Meter';
 
 interface PasswordStrengthMeterProps {
   password: string;
@@ -30,14 +30,9 @@ export function PasswordStrengthMeter({ password }: PasswordStrengthMeterProps) 
   const score = scorePassword(password);
 
   return (
-    <Box sx={{ mt: -1 }}>
-      <LinearProgress
-        variant="determinate"
-        value={(score / 4) * 100}
-        color={COLORS[score]}
-        sx={{ height: 6, borderRadius: 3 }}
-      />
-      <Typography variant="caption" color="text.secondary">
+    <Box>
+      <Meter value={score / 4} color={`${COLORS[score]}.main`} label="Password strength" />
+      <Typography variant="caption" color="textSecondary">
         {LABELS[score]}
       </Typography>
     </Box>

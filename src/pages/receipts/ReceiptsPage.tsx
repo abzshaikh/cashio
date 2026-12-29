@@ -1,16 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Grid from '@mui/material/Grid';
 import ReceiptOutlinedIcon from '@mui/icons-material/ReceiptOutlined';
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
-import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
-import LinkOutlinedIcon from '@mui/icons-material/LinkOutlined';
+import Paper from '@mui/material/Paper';
+import { RecordList } from '../../components/common/RecordList';
+import { SummaryLine } from '../../components/common/SummaryLine';
 import { PageHeader } from '../../components/common/PageHeader';
 import { LoadingState } from '../../components/common/LoadingState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { EmptyState } from '../../components/common/EmptyState';
-import { StatCard } from '../../components/common/StatCard';
 import { CurrencyText } from '../../components/common/CurrencyText';
 import { ReceiptCard } from '../../components/receipts/ReceiptCard';
 import { ReceiptFormDialog } from '../../components/receipts/ReceiptFormDialog';
@@ -29,6 +28,7 @@ import { toMajorUnits } from '../../utils/money';
 import type { ReceiptFormValues } from '../../schemas/receiptSchemas';
 import type { Receipt } from '../../types/receipt';
 import type { Transaction } from '../../types/transaction';
+import { getActionErrorMessage } from '../../utils/errorMessages';
 
 export function ReceiptsPage() {
   const { user, profile } = useAuth();
@@ -105,9 +105,9 @@ export function ReceiptsPage() {
 
   const handleDelete = async (receipt: Receipt) => {
     const confirmed = await confirm({
-      title: 'Delete receipt?',
-      message: `This permanently deletes the receipt from "${receipt.merchant}" and its file. This cannot be undone.`,
-      confirmLabel: 'Delete',
+      title: `Delete receipt from “${receipt.merchant}”?`,
+      message: 'The receipt and its file are removed for good. This can’t be undone.',
+      confirmLabel: 'Delete receipt',
       destructive: true,
     });
     if (!confirmed) return;
@@ -115,7 +115,7 @@ export function ReceiptsPage() {
       await deleteReceipt(receipt.id, receipt.storagePath);
       success('Receipt deleted');
     } catch (error) {
-      notifyError(error instanceof Error ? error.message : 'Failed to delete receipt.');
+      notifyError(getActionErrorMessage(error, 'We couldn’t delete receipt. Check your connection and try again.'));
     }
   };
 
@@ -135,75 +135,60 @@ export function ReceiptsPage() {
     <Box>
       <PageHeader
         title="Receipts"
-        subtitle="Keep photos and PDFs of your receipts, linked to the transactions they support."
+        subtitle="Photos and PDFs of receipts, linked to the transactions they back up."
         actions={
           <Button variant="contained" startIcon={<AddOutlinedIcon />} onClick={openCreateDialog}>
-            Add Receipt
+            Add receipt
           </Button>
+        }
+        meta={
+          receipts !== null && receipts.length > 0 ? (
+            <SummaryLine
+              items={[
+                { label: 'Total amount', value: <CurrencyText amount={totals.amount} currency={currency} /> },
+                { label: 'Linked to transactions', value: `${totals.linked} / ${totals.count}` },
+              ]}
+            />
+          ) : undefined
         }
       />
 
-      {loadError && (
-        <ErrorState description={loadError.message} onRetry={() => setReloadKey((k) => k + 1)} />
-      )}
+      {loadError && <ErrorState error={loadError} onRetry={() => setReloadKey((k) => k + 1)} />}
 
-      {!loadError && receipts === null && <LoadingState message="Loading receipts…" />}
+      {!loadError && receipts === null && <LoadingState message="Loading receipts" />}
 
       {!loadError && receipts !== null && receipts.length === 0 && (
-        <EmptyState
-          icon={<ReceiptOutlinedIcon fontSize="inherit" />}
-          title="No receipts yet"
-          description="Add a photo or PDF of a receipt and, optionally, link it to a transaction you've already recorded."
-          actionLabel="Add Receipt"
-          onAction={openCreateDialog}
-        />
+        <Paper variant="outlined" sx={{ borderRadius: 1.5 }}>
+          <EmptyState
+            icon={<ReceiptOutlinedIcon fontSize="inherit" />}
+            title="No receipts yet"
+            description="Upload a photo or PDF so it’s there when you need to return something or claim it back."
+            actionLabel="Add receipt"
+            onAction={openCreateDialog}
+          />
+        </Paper>
       )}
 
       {!loadError && receipts !== null && receipts.length > 0 && (
-        <>
-          <Grid container spacing={2} sx={{ mb: 3 }}>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <StatCard
-                label="Total receipts"
-                value={String(totals.count)}
-                icon={ReceiptOutlinedIcon}
-                color="primary"
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <StatCard
-                label="Total amount"
-                value={<CurrencyText amount={totals.amount} currency={currency} />}
-                icon={PaidOutlinedIcon}
-                color="secondary"
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <StatCard
-                label="Linked to transactions"
-                value={`${totals.linked} / ${totals.count}`}
-                icon={LinkOutlinedIcon}
-                color="success"
-              />
-            </Grid>
-          </Grid>
-
-          <Grid container spacing={2}>
-            {receipts.map((receipt) => (
-              <Grid key={receipt.id} size={{ xs: 12, sm: 6, md: 4 }}>
-                <ReceiptCard
-                  receipt={receipt}
-                  linkedTransaction={
-                    receipt.transactionId ? (transactionsById.get(receipt.transactionId) ?? null) : null
-                  }
-                  currency={currency}
-                  onEdit={openEditDialog}
-                  onDelete={handleDelete}
-                />
-              </Grid>
-            ))}
-          </Grid>
-        </>
+        <RecordList
+          items={receipts}
+          getKey={(receipt) => receipt.id}
+          getSearchText={(receipt) => `${receipt.merchant} ${receipt.notes} ${receipt.fileName}`}
+          searchLabel="Search receipts"
+          noun="receipts"
+          layout="grid"
+          renderItem={(receipt) => (
+            <ReceiptCard
+              receipt={receipt}
+              linkedTransaction={
+                receipt.transactionId ? (transactionsById.get(receipt.transactionId) ?? null) : null
+              }
+              currency={currency}
+              onEdit={openEditDialog}
+              onDelete={handleDelete}
+            />
+          )}
+        />
       )}
 
       <ReceiptFormDialog

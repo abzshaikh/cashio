@@ -1,19 +1,12 @@
 import { useEffect, useState } from 'react';
-import Dialog from '@mui/material/Dialog';
-import DialogTitle from '@mui/material/DialogTitle';
-import DialogContent from '@mui/material/DialogContent';
-import DialogActions from '@mui/material/DialogActions';
 import Button from '@mui/material/Button';
-import List from '@mui/material/List';
-import ListItem from '@mui/material/ListItem';
-import ListItemIcon from '@mui/material/ListItemIcon';
-import ListItemText from '@mui/material/ListItemText';
 import Checkbox from '@mui/material/Checkbox';
-import IconButton from '@mui/material/IconButton';
-import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import ArrowUpwardOutlinedIcon from '@mui/icons-material/ArrowUpwardOutlined';
 import ArrowDownwardOutlinedIcon from '@mui/icons-material/ArrowDownwardOutlined';
+import Box from '@mui/material/Box';
+import { IconAction } from '../common/IconAction';
+import { SlideOver, SlideOverBody, SlideOverFooter, SlideOverHeader } from '../common/SlideOver';
 import { DASHBOARD_WIDGET_IDS, DASHBOARD_WIDGET_META, type DashboardWidgetId } from '../../config/dashboardWidgets';
 
 interface DashboardCustomizeDialogProps {
@@ -104,60 +97,69 @@ export function DashboardCustomizeDialog({ open, value, onClose, onSave }: Dashb
   };
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
-      <DialogTitle>Customize Dashboard</DialogTitle>
-      <DialogContent>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          Choose which sections appear below the summary cards, and in what order.
-        </Typography>
-        <List disablePadding>
-          {order.map((id, index) => (
-            <ListItem
-              key={id}
-              disableGutters
-              secondaryAction={
-                <Stack direction="row" spacing={0.5}>
-                  <IconButton
-                    size="small"
-                    aria-label={`Move ${DASHBOARD_WIDGET_META[id].label} up`}
-                    onClick={() => move(index, -1)}
-                    disabled={index === 0}
-                  >
-                    <ArrowUpwardOutlinedIcon fontSize="small" />
-                  </IconButton>
-                  <IconButton
-                    size="small"
-                    aria-label={`Move ${DASHBOARD_WIDGET_META[id].label} down`}
-                    onClick={() => move(index, 1)}
-                    disabled={index === order.length - 1}
-                  >
-                    <ArrowDownwardOutlinedIcon fontSize="small" />
-                  </IconButton>
-                </Stack>
-              }
-            >
-              <ListItemIcon sx={{ minWidth: 0 }}>
+    <SlideOver open={open} onClose={onClose}>
+      <SlideOverHeader
+        title="Customize dashboard"
+        description="Choose what appears under the monthly figures, and in what order."
+      />
+      <SlideOverBody>
+        <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+          {order.map((id, index) => {
+            const { label, description } = DASHBOARD_WIDGET_META[id];
+            return (
+              <Box
+                component="li"
+                key={id}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  py: 1,
+                  '& + &': { borderTop: 1, borderColor: 'divider' },
+                }}
+              >
                 <Checkbox
-                  edge="start"
                   checked={!hidden.has(id)}
                   onChange={() => toggleVisible(id)}
-                  slotProps={{ input: { 'aria-label': DASHBOARD_WIDGET_META[id].label } }}
+                  slotProps={{ input: { 'aria-label': label } }}
+                  sx={{ ml: -1.25 }}
                 />
-              </ListItemIcon>
-              <ListItemText
-                primary={DASHBOARD_WIDGET_META[id].label}
-                secondary={DASHBOARD_WIDGET_META[id].description}
-              />
-            </ListItem>
-          ))}
-        </List>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
-        <Button variant="contained" onClick={handleSave} loading={saving}>
-          Save
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                    {label}
+                  </Typography>
+                  <Typography variant="body2" color="textSecondary">
+                    {description}
+                  </Typography>
+                </Box>
+                <IconAction
+                  label="Move up"
+                  ariaLabel={`Move ${label} up`}
+                  onClick={() => move(index, -1)}
+                  disabled={index === 0}
+                >
+                  <ArrowUpwardOutlinedIcon fontSize="small" />
+                </IconAction>
+                <IconAction
+                  label="Move down"
+                  ariaLabel={`Move ${label} down`}
+                  onClick={() => move(index, 1)}
+                  disabled={index === order.length - 1}
+                >
+                  <ArrowDownwardOutlinedIcon fontSize="small" />
+                </IconAction>
+              </Box>
+            );
+          })}
+        </Box>
+      </SlideOverBody>
+      <SlideOverFooter>
+        <Button variant="outlined" onClick={onClose}>
+          Cancel
         </Button>
-      </DialogActions>
-    </Dialog>
+        <Button variant="contained" onClick={handleSave} loading={saving}>
+          Save layout
+        </Button>
+      </SlideOverFooter>
+    </SlideOver>
   );
 }

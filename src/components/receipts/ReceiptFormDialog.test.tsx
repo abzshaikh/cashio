@@ -43,7 +43,7 @@ describe('ReceiptFormDialog', () => {
     render(
       <ReceiptFormDialog open mode="create" transactions={transactions} onClose={vi.fn()} onSubmit={vi.fn()} />,
     );
-    expect(screen.getByRole('heading', { name: 'Add Receipt' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Add receipt' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Choose file/ })).toBeInTheDocument();
   });
 
@@ -66,7 +66,7 @@ describe('ReceiptFormDialog', () => {
         onSubmit={vi.fn()}
       />,
     );
-    expect(screen.getByRole('heading', { name: 'Edit Receipt' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Edit receipt' })).toBeInTheDocument();
     expect(screen.getByDisplayValue('Corner Store')).toBeInTheDocument();
     expect(screen.getByDisplayValue('450')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Business lunch')).toBeInTheDocument();
@@ -81,7 +81,7 @@ describe('ReceiptFormDialog', () => {
     );
     fireEvent.change(screen.getByLabelText('Merchant'), { target: { value: 'Corner Store' } });
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '450' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Receipt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add receipt' }));
     await waitFor(() => expect(screen.getByText('Choose a receipt file to upload.')).toBeInTheDocument());
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -103,7 +103,7 @@ describe('ReceiptFormDialog', () => {
     const input = getFileInput();
     const bigFile = makeFile('photo.jpg', 'image/jpeg', 6 * 1024 * 1024);
     fireEvent.change(input, { target: { files: [bigFile] } });
-    expect(screen.getByText('That file is larger than 5 MB — choose a smaller one.')).toBeInTheDocument();
+    expect(screen.getByText('That file is larger than 5 MB. Choose a smaller one.')).toBeInTheDocument();
   });
 
   it('rejects a file of exactly 5 MB, matching storage.rules\' strict-less-than cap', () => {
@@ -113,7 +113,7 @@ describe('ReceiptFormDialog', () => {
     const input = getFileInput();
     const exactlyMaxFile = makeFile('photo.jpg', 'image/jpeg', 5 * 1024 * 1024);
     fireEvent.change(input, { target: { files: [exactlyMaxFile] } });
-    expect(screen.getByText('That file is larger than 5 MB — choose a smaller one.')).toBeInTheDocument();
+    expect(screen.getByText('That file is larger than 5 MB. Choose a smaller one.')).toBeInTheDocument();
   });
 
   it('accepts a valid file, shows its name, and allows removing it', () => {
@@ -135,7 +135,7 @@ describe('ReceiptFormDialog', () => {
     );
     fireEvent.change(getFileInput(), { target: { files: [makeFile('photo.jpg', 'image/jpeg')] } });
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '450' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Receipt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add receipt' }));
     await waitFor(() => expect(screen.getByText('Enter a merchant name')).toBeInTheDocument());
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -148,7 +148,7 @@ describe('ReceiptFormDialog', () => {
     fireEvent.change(getFileInput(), { target: { files: [makeFile('photo.jpg', 'image/jpeg')] } });
     fireEvent.change(screen.getByLabelText('Merchant'), { target: { value: 'Corner Store' } });
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '0' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Receipt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add receipt' }));
     await waitFor(() =>
       expect(screen.getByText('Amount must be greater than zero')).toBeInTheDocument(),
     );
@@ -177,7 +177,7 @@ describe('ReceiptFormDialog', () => {
     fireEvent.mouseDown(screen.getByLabelText('Link to transaction (optional)'));
     fireEvent.click(screen.getByRole('option', { name: /Groceries/ }));
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
-    fireEvent.click(screen.getByRole('button', { name: 'Add Receipt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add receipt' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({ merchant: 'Corner Store', amount: 450, transactionId: 't1' }),
@@ -220,7 +220,7 @@ describe('ReceiptFormDialog', () => {
     fireEvent.change(getFileInput(), { target: { files: [makeFile('photo.jpg', 'image/jpeg')] } });
     fireEvent.change(screen.getByLabelText('Merchant'), { target: { value: 'Corner Store' } });
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '450' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Receipt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add receipt' }));
     await waitFor(() => expect(screen.getByText('Network error')).toBeInTheDocument());
   });
 

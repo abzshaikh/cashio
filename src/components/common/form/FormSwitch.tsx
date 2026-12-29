@@ -33,7 +33,7 @@ export function FormSwitch<T extends FieldValues>({ name, control, label, helper
                 <Typography variant="body2" component="span">
                   {label}
                 </Typography>
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                <Typography variant="caption" color="textSecondary" sx={{ display: 'block' }}>
                   {helperText}
                 </Typography>
               </Box>

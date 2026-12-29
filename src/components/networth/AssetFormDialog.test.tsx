@@ -7,7 +7,7 @@ import type { AssetFormValues } from '../../schemas/assetSchemas';
 describe('AssetFormDialog', () => {
   it('renders the create title', () => {
     render(<AssetFormDialog open mode="create" onClose={vi.fn()} onSubmit={vi.fn()} />);
-    expect(screen.getByRole('heading', { name: 'Add Asset' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Add asset' })).toBeInTheDocument();
   });
 
   it('renders the edit title and populates initial values', () => {
@@ -20,7 +20,7 @@ describe('AssetFormDialog', () => {
     render(
       <AssetFormDialog open mode="edit" initialValues={initialValues} onClose={vi.fn()} onSubmit={vi.fn()} />,
     );
-    expect(screen.getByRole('heading', { name: 'Edit Asset' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Edit asset' })).toBeInTheDocument();
     expect(screen.getByDisplayValue('Family home')).toBeInTheDocument();
     expect(screen.getByDisplayValue('500000')).toBeInTheDocument();
   });
@@ -29,7 +29,7 @@ describe('AssetFormDialog', () => {
     const onSubmit = vi.fn();
     render(<AssetFormDialog open mode="create" onClose={vi.fn()} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText('Current value'), { target: { value: '1000' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Asset' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add asset' }));
     await waitFor(() => expect(screen.getByText('Enter a label')).toBeInTheDocument());
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -39,7 +39,7 @@ describe('AssetFormDialog', () => {
     render(<AssetFormDialog open mode="create" onClose={vi.fn()} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText('Label'), { target: { value: 'Car' } });
     fireEvent.change(screen.getByLabelText('Current value'), { target: { value: '0' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Asset' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add asset' }));
     await waitFor(() =>
       expect(screen.getByText('Value must be greater than zero')).toBeInTheDocument(),
     );
@@ -51,7 +51,7 @@ describe('AssetFormDialog', () => {
     render(<AssetFormDialog open mode="create" onClose={vi.fn()} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText('Label'), { target: { value: 'Car' } });
     fireEvent.change(screen.getByLabelText('Current value'), { target: { value: '20000' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Asset' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add asset' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({ label: 'Car', value: 20000, type: 'other' }),

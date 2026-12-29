@@ -103,7 +103,7 @@ describe('ReceiptCard', () => {
     const onEdit = vi.fn();
     renderCard({ onEdit });
     fireEvent.click(screen.getByLabelText('Actions for receipt from Corner Store'));
-    fireEvent.click(screen.getByText('Edit'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit receipt' }));
     expect(onEdit).toHaveBeenCalledWith(imageReceipt);
   });
 
@@ -111,7 +111,7 @@ describe('ReceiptCard', () => {
     const onDelete = vi.fn();
     renderCard({ onDelete });
     fireEvent.click(screen.getByLabelText('Actions for receipt from Corner Store'));
-    fireEvent.click(screen.getByText('Delete'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete receipt' }));
     expect(onDelete).toHaveBeenCalledWith(imageReceipt);
   });
 });

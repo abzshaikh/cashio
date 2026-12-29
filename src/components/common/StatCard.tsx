@@ -1,71 +1,72 @@
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
-import Stack from '@mui/material/Stack';
 import Box from '@mui/material/Box';
+import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
-import type { SvgIconComponent } from '@mui/icons-material';
 import type { ReactNode } from 'react';
 
-interface StatCardProps {
+export interface StatCardProps {
   label: string;
-  /** Usually a formatted string, but any node (e.g. a <CurrencyText/>) works. */
+  /** Usually a `<CurrencyText/>`, but any node works. */
   value: ReactNode;
-  icon?: SvgIconComponent;
-  /** Optional trend text, e.g. "+4.2% vs last month" */
+  /** One short comparison or note, e.g. "4.2% more than last month". */
   trend?: string;
   trendDirection?: 'up' | 'down' | 'neutral';
-  color?: 'primary' | 'secondary' | 'success' | 'warning' | 'error';
 }
 
-export function StatCard({
-  label,
-  value,
-  icon: Icon,
-  trend,
-  trendDirection = 'neutral',
-  color = 'primary',
-}: StatCardProps) {
-  const trendColor =
-    trendDirection === 'up'
-      ? 'success.main'
-      : trendDirection === 'down'
-        ? 'error.main'
-        : 'text.secondary';
+const TREND_COLORS = { up: 'success.main', down: 'error.main', neutral: 'text.secondary' } as const;
 
+export function StatCard({ label, value, trend, trendDirection = 'neutral' }: StatCardProps) {
   return (
-    <Card variant="outlined" sx={{ height: '100%' }}>
-      <CardContent>
-        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
-            {label}
-          </Typography>
-          {Icon && (
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: 36,
-                height: 36,
-                borderRadius: '50%',
-                bgcolor: `${color}.main`,
-                color: `${color}.contrastText`,
-                opacity: 0.9,
-              }}
-            >
-              <Icon fontSize="small" />
-            </Box>
-          )}
-        </Stack>
-        <Typography variant="h4" component="p" sx={{ mt: 1.5, fontWeight: 700 }}>
-          {value}
+    <Box sx={{ minWidth: 0 }}>
+      <Typography variant="body2" color="textSecondary">
+        {label}
+      </Typography>
+      <Typography
+        variant="h2"
+        component="p"
+        sx={{ mt: 0.5, fontSize: { xs: '1.2rem', md: '1.44rem' }, overflowWrap: 'anywhere' }}
+      >
+        {value}
+      </Typography>
+      {trend && (
+        <Typography variant="body2" sx={{ mt: 0.5, color: TREND_COLORS[trendDirection] }}>
+          {trend}
         </Typography>
-        {trend && (
-          <Typography variant="caption" sx={{ color: trendColor }}>
-            {trend}
-          </Typography>
-        )}
-      </CardContent>
-    </Card>
+      )}
+    </Box>
+  );
+}
+
+/**
+ * Headline figures in one frame, split by hairlines, so they read as a
+ * single statement instead of a row of loose cards. Two across until there's
+ * room for all of them.
+ */
+export function StatStrip({ items }: { items: StatCardProps[] }) {
+  return (
+    <Paper
+      variant="outlined"
+      sx={{
+        borderRadius: 1.5,
+        overflow: 'hidden',
+        display: 'grid',
+        gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: `repeat(${items.length}, minmax(0, 1fr))` },
+        // Each cell draws its own top and left rule; the -1px pull hides the
+        // ones that would double up with the frame.
+        '& > *': {
+          borderTop: 1,
+          borderLeft: 1,
+          borderColor: 'divider',
+          mt: '-1px',
+          ml: '-1px',
+          p: { xs: 2, sm: 3 },
+        },
+        // An odd last figure takes the whole row when two across.
+        '& > *:last-child:nth-of-type(odd)': { gridColumn: { xs: '1 / -1', md: 'auto' } },
+      }}
+    >
+      {items.map((item) => (
+        <StatCard key={item.label} {...item} />
+      ))}
+    </Paper>
   );
 }

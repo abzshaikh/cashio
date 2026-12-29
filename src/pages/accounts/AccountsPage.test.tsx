@@ -95,23 +95,23 @@ describe('AccountsPage', () => {
   it('renders a card per account and the total balance', () => {
     setup([account]);
     expect(screen.getByText('Main Checking')).toBeInTheDocument();
-    expect(screen.getByText(/Total balance \(INR\)/)).toBeInTheDocument();
+    expect(screen.getByText('Total balance')).toBeInTheDocument();
   });
 
   it('shows an error state when the subscription fails', () => {
     setup('error');
-    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.getByText('We couldn’t load this')).toBeInTheDocument();
   });
 
   it('opens the create dialog and creates an account', async () => {
     createAccountMock.mockResolvedValue('new-id');
     setup([]);
-    fireEvent.click(screen.getAllByRole('button', { name: /Add Account/ })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /Add account/ })[0]);
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Account name'), {
       target: { value: 'Wallet' },
     });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Account' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add account' }));
     await waitFor(() =>
       expect(createAccountMock).toHaveBeenCalledWith(
         'user-1',
@@ -126,7 +126,7 @@ describe('AccountsPage', () => {
     deleteAccountMock.mockResolvedValue(undefined);
     setup([account]);
     fireEvent.click(screen.getByLabelText('Actions for Main Checking'));
-    fireEvent.click(screen.getByText('Delete'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete account' }));
     await waitFor(() => expect(deleteAccountMock).toHaveBeenCalledWith('a1'));
     expect(notifySuccess).toHaveBeenCalledWith('Account deleted');
   });
@@ -135,36 +135,36 @@ describe('AccountsPage', () => {
     confirmMock.mockResolvedValue(false);
     setup([account]);
     fireEvent.click(screen.getByLabelText('Actions for Main Checking'));
-    fireEvent.click(screen.getByText('Delete'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete account' }));
     await waitFor(() => expect(confirmMock).toHaveBeenCalled());
     expect(deleteAccountMock).not.toHaveBeenCalled();
   });
 
   it('shows total credit card debt and available credit when a credit card is present', () => {
     setup([account, creditCard]);
-    expect(screen.getByText('Total credit card debt')).toBeInTheDocument();
-    expect(screen.getByText('Total available credit')).toBeInTheDocument();
+    expect(screen.getByText('Card debt')).toBeInTheDocument();
+    expect(screen.getByText('Available credit')).toBeInTheDocument();
   });
 
   it('does not show credit card totals when there are no credit cards', () => {
     setup([account]);
-    expect(screen.queryByText('Total credit card debt')).not.toBeInTheDocument();
+    expect(screen.queryByText('Card debt')).not.toBeInTheDocument();
   });
 
   it('creates a credit card account with credit limit, statement day, and payment due day', async () => {
     createAccountMock.mockResolvedValue('new-id');
     setup([]);
-    fireEvent.click(screen.getAllByRole('button', { name: /Add Account/ })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /Add account/ })[0]);
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Account name'), {
       target: { value: 'Rewards Card' },
     });
     fireEvent.mouseDown(within(dialog).getByRole('combobox', { name: 'Account type' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Credit Card' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Credit card' }));
     fireEvent.change(within(dialog).getByLabelText('Credit limit'), {
       target: { value: '50000' },
     });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Account' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add account' }));
     await waitFor(() =>
       expect(createAccountMock).toHaveBeenCalledWith(
         'user-1',

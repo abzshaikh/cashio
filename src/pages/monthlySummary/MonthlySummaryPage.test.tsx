@@ -146,18 +146,18 @@ beforeEach(() => {
 describe('MonthlySummaryPage', () => {
   it('shows a loading state while data is still loading', () => {
     setup({ transactions: null });
-    expect(screen.getByText('Loading your monthly summary…')).toBeInTheDocument();
+    expect(screen.getByText('Loading monthly summary')).toBeInTheDocument();
   });
 
   it('shows an error state when a subscription fails', () => {
     setup({ transactions: 'error' });
-    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.getByText('We couldn’t load this')).toBeInTheDocument();
   });
 
   it('shows income, expenses, net savings and savings rate for the selected month', () => {
     setup();
-    expect(screen.getByText('Income')).toBeInTheDocument();
-    expect(screen.getByText('Expenses')).toBeInTheDocument();
+    expect(screen.getAllByText('Income').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Spending').length).toBeGreaterThan(0);
     expect(screen.getByText('Net savings')).toBeInTheDocument();
     expect(screen.getByText('Savings rate')).toBeInTheDocument();
     // net = 6000 - 800 = 5200; rate = 5200/6000 = 86.7%
@@ -182,7 +182,7 @@ describe('MonthlySummaryPage', () => {
 
   it('shows an empty message when there are no expenses for the month', () => {
     setup({ transactions: [income, previousIncome, previousExpense] });
-    expect(screen.getAllByText(/No expenses recorded for/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/No spending recorded for/).length).toBeGreaterThan(0);
   });
 
   it('shows budget performance for budgets covering the selected month', () => {
@@ -201,7 +201,7 @@ describe('MonthlySummaryPage', () => {
 
   it('navigates to Budgets from the budget performance card', () => {
     setup();
-    fireEvent.click(screen.getByRole('button', { name: 'View all' }));
+    fireEvent.click(screen.getByRole('button', { name: 'View budgets' }));
     expect(navigateMock).toHaveBeenCalledWith('/budgets');
   });
 
@@ -212,16 +212,17 @@ describe('MonthlySummaryPage', () => {
 
   it('shows a transaction count breakdown by type', () => {
     setup();
-    expect(screen.getByText('2 total')).toBeInTheDocument();
-    expect(screen.getByText('Income: 1')).toBeInTheDocument();
-    expect(screen.getByText('Expense: 1')).toBeInTheDocument();
+    const counts = screen.getByText('Total').closest('dl')!;
+    expect(counts).toHaveTextContent('Total2');
+    expect(counts).toHaveTextContent('Income1');
+    expect(counts).toHaveTextContent('Expense1');
   });
 
   it('navigates to the previous month and disables "Next month" at the current month', () => {
     setup();
-    const nextButton = screen.getByLabelText('Next month');
+    const nextButton = screen.getByLabelText('Show next month');
     expect(nextButton).toBeDisabled();
-    fireEvent.click(screen.getByLabelText('Previous month'));
+    fireEvent.click(screen.getByLabelText('Show previous month'));
     expect(nextButton).not.toBeDisabled();
   });
 
@@ -230,7 +231,7 @@ describe('MonthlySummaryPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Export PDF' }));
     expect(downloadSummaryPdfMock).toHaveBeenCalledTimes(1);
     const [input, filename] = downloadSummaryPdfMock.mock.calls[0];
-    expect(input).toMatchObject({ title: 'Monthly Summary', income: 6000, expense: 800 });
+    expect(input).toMatchObject({ title: 'Monthly summary', income: 6000, expense: 800 });
     expect(filename).toBe(`monthly-summary-${thisMonth}.pdf`);
   });
 });

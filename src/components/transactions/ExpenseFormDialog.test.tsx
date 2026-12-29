@@ -84,7 +84,7 @@ describe('ExpenseFormDialog', () => {
         onSubmit={vi.fn()}
       />,
     );
-    expect(screen.getByRole('heading', { name: 'Add Expense' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Add expense' })).toBeInTheDocument();
   });
 
   it('renders the edit title and populates initial values', () => {
@@ -112,7 +112,7 @@ describe('ExpenseFormDialog', () => {
         onSubmit={vi.fn()}
       />,
     );
-    expect(screen.getByRole('heading', { name: 'Edit Expense' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Edit expense' })).toBeInTheDocument();
     expect(screen.getByDisplayValue('250')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Restaurant XYZ')).toBeInTheDocument();
   });
@@ -123,7 +123,7 @@ describe('ExpenseFormDialog', () => {
       <ExpenseFormDialog
         open
         mode="create"
-        accountOptions={accountOptions}
+        accountOptions={[]}
         categories={categories}
         tags={tags}
         onClose={vi.fn()}
@@ -131,7 +131,7 @@ describe('ExpenseFormDialog', () => {
       />,
     );
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '100' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Expense' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add expense' }));
     await waitFor(() => expect(screen.getByText('Select an account')).toBeInTheDocument());
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -150,7 +150,7 @@ describe('ExpenseFormDialog', () => {
       />,
     );
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '0' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Expense' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add expense' }));
     await waitFor(() =>
       expect(screen.getByText('Amount must be greater than zero')).toBeInTheDocument(),
     );
@@ -176,7 +176,7 @@ describe('ExpenseFormDialog', () => {
     });
     fireEvent.mouseDown(screen.getByLabelText('Account'));
     fireEvent.click(screen.getByRole('option', { name: 'HDFC Bank' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add Expense' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add expense' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -224,7 +224,7 @@ describe('ExpenseFormDialog', () => {
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '1200' } });
     fireEvent.mouseDown(screen.getByLabelText('Account'));
     fireEvent.click(screen.getByRole('option', { name: 'HDFC Bank' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add Expense' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add expense' }));
 
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
@@ -249,7 +249,7 @@ describe('ExpenseFormDialog', () => {
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '100' } });
     fireEvent.mouseDown(screen.getByLabelText('Account'));
     fireEvent.click(screen.getByRole('option', { name: 'Cash' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add Expense' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add expense' }));
     await waitFor(() => expect(screen.getByText('Network error')).toBeInTheDocument());
   });
 
@@ -276,7 +276,7 @@ describe('ExpenseFormDialog', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Vacation' }));
     expect(screen.getByText('Vacation')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add Expense' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add expense' }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ tags: ['vacation'] })),
     );

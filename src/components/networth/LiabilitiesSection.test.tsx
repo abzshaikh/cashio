@@ -41,7 +41,7 @@ describe('LiabilitiesSection', () => {
         onRetry={vi.fn()}
       />,
     );
-    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.getByText('We couldn’t load this')).toBeInTheDocument();
   });
 
   it('renders a row per liability and calls onEdit/onDelete/onAdd', () => {
@@ -60,13 +60,15 @@ describe('LiabilitiesSection', () => {
     );
     expect(screen.getByText('Back taxes')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add Liability' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add liability' }));
     expect(onAdd).toHaveBeenCalled();
 
-    fireEvent.click(screen.getByLabelText('Edit liability Back taxes'));
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Back taxes' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit liability' }));
     expect(onEdit).toHaveBeenCalledWith(liability);
 
-    fireEvent.click(screen.getByLabelText('Delete liability Back taxes'));
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Back taxes', hidden: true }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete liability' }));
     expect(onDelete).toHaveBeenCalledWith(liability);
   });
 });

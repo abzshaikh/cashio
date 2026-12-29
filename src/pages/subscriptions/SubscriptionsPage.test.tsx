@@ -146,6 +146,11 @@ function setup(rules: RecurringTransaction[] | 'error' = [netflixRule], accounts
   render(<SubscriptionsPage />);
 }
 
+function chooseRowAction(name: string) {
+  fireEvent.click(screen.getByRole('button', { name: /^Actions for/ }));
+  fireEvent.click(screen.getByRole('menuitem', { name }));
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
 });
@@ -164,7 +169,7 @@ describe('SubscriptionsPage', () => {
 
   it('shows an error state when the subscription fails', () => {
     setup('error');
-    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.getByText('We couldn’t load this')).toBeInTheDocument();
   });
 
   it('prompts to add an account first when there are none', () => {
@@ -184,7 +189,7 @@ describe('SubscriptionsPage', () => {
   it('opens the create dialog pre-set as an expense subscription and creates it', async () => {
     createRecurringTransactionMock.mockResolvedValue('new-id');
     setup([]);
-    fireEvent.click(screen.getByRole('button', { name: 'Add Subscription' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add subscription' })[0]);
     const dialog = screen.getByRole('dialog');
     expect(
       within(dialog).getByRole('switch', { name: /This is a subscription/ }),
@@ -195,7 +200,7 @@ describe('SubscriptionsPage', () => {
     fireEvent.click(screen.getByRole('option', { name: 'HDFC Bank' }));
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Rule' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add subscription' }));
     await waitFor(() =>
       expect(createRecurringTransactionMock).toHaveBeenCalledWith(
         'user-1',
@@ -208,7 +213,7 @@ describe('SubscriptionsPage', () => {
   it('opens the edit dialog with populated values and updates a subscription', async () => {
     updateRecurringTransactionMock.mockResolvedValue(undefined);
     setup([netflixRule]);
-    fireEvent.click(screen.getByLabelText('Edit subscription'));
+    chooseRowAction('Edit subscription');
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByDisplayValue('649')).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
@@ -226,7 +231,7 @@ describe('SubscriptionsPage', () => {
     confirmMock.mockResolvedValue(true);
     deleteRecurringTransactionMock.mockResolvedValue(undefined);
     setup([netflixRule]);
-    fireEvent.click(screen.getByLabelText('Delete subscription'));
+    chooseRowAction('Delete subscription');
     await waitFor(() => expect(deleteRecurringTransactionMock).toHaveBeenCalledWith('s1'));
     expect(notifySuccess).toHaveBeenCalledWith('Subscription deleted');
   });
@@ -234,7 +239,7 @@ describe('SubscriptionsPage', () => {
   it('pauses an active subscription', async () => {
     setRecurringTransactionActiveMock.mockResolvedValue(undefined);
     setup([netflixRule]);
-    fireEvent.click(screen.getByLabelText('Pause subscription'));
+    chooseRowAction('Pause subscription');
     await waitFor(() =>
       expect(setRecurringTransactionActiveMock).toHaveBeenCalledWith('s1', false),
     );

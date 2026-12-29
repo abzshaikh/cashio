@@ -88,9 +88,11 @@ describe('PreferencesSection', () => {
     expect(screen.getByLabelText('Default expense category')).toHaveTextContent('No default');
   });
 
-  it('disables Save preferences until a field is edited', () => {
-    renderSection();
-    expect(screen.getByRole('button', { name: 'Save preferences' })).toBeDisabled();
+  it('says so, and saves nothing, when nothing was edited', async () => {
+    const { updateSettings } = renderSection();
+    fireEvent.click(screen.getByRole('button', { name: 'Save preferences' }));
+    await waitFor(() => expect(screen.getByText(/^Nothing to save/)).toBeInTheDocument());
+    expect(updateSettings).not.toHaveBeenCalled();
   });
 
   it('saves edited preferences and shows a success toast', async () => {
@@ -106,20 +108,6 @@ describe('PreferencesSection', () => {
       ),
     );
     await waitFor(() => expect(screen.getByText('Preferences updated')).toBeInTheDocument());
-  });
-
-  it('toggles a notification severity off and saves it as false', async () => {
-    const { updateSettings } = renderSection();
-    fireEvent.click(screen.getByRole('switch', { name: /Positive/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save preferences' }));
-
-    await waitFor(() =>
-      expect(updateSettings).toHaveBeenCalledWith(
-        expect.objectContaining({
-          notifyOnSeverity: { critical: true, warning: true, info: true, positive: false },
-        }),
-      ),
-    );
   });
 
   it('surfaces an error toast when saving fails', async () => {

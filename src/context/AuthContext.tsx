@@ -25,6 +25,7 @@ import {
   getUserProfile,
   updateUserProfile,
 } from '../services/userProfileService';
+import { clearMemoryFor, setMemoryScope } from '../utils/localMemory';
 import type { UpdatableUserProfileFields, UserProfile } from '../types/user';
 
 interface AuthContextValue {
@@ -58,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      setMemoryScope(firebaseUser?.uid ?? null);
       setUser(firebaseUser);
       if (firebaseUser) {
         setProfileLoading(true);
@@ -95,7 +97,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(async () => {
+    const uid = auth.currentUser?.uid;
     await signOut(auth);
+    // Unfinished entries don't outlive the session on a shared computer.
+    if (uid) clearMemoryFor(uid);
   }, []);
 
   const resetPassword = useCallback(async (email: string) => {

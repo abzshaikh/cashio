@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate, Link as RouterLink } from 'react-router-dom';
+import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
@@ -9,11 +10,13 @@ import Link from '@mui/material/Link';
 import Alert from '@mui/material/Alert';
 import { FormTextField } from '../../components/common/form/FormTextField';
 import { PasswordStrengthMeter } from '../../components/common/PasswordStrengthMeter';
+import { usePageTitle } from '../../hooks/usePageTitle';
 import { useAuth } from '../../context/AuthContext';
 import { registerSchema, type RegisterFormValues } from '../../schemas/authSchemas';
 import { getAuthErrorMessage } from '../../utils/firebaseErrors';
 
 export function RegisterPage() {
+  usePageTitle('Create account');
   const { register: registerUser } = useAuth();
   const navigate = useNavigate();
   const [formError, setFormError] = useState<string | null>(null);
@@ -23,8 +26,9 @@ export function RegisterPage() {
     handleSubmit,
     formState: { isSubmitting },
   } = useForm<RegisterFormValues>({
+    mode: 'onTouched',
     resolver: zodResolver(registerSchema),
-    defaultValues: { firstName: '', lastName: '', email: '', password: '', confirmPassword: '' },
+    defaultValues: { firstName: '', lastName: '', email: '', password: '' },
   });
 
   const password = useWatch({ control, name: 'password' });
@@ -41,11 +45,16 @@ export function RegisterPage() {
 
   return (
     <Stack component="form" spacing={2.5} onSubmit={handleSubmit(onSubmit)} noValidate>
-      <Typography variant="body2" color="text.secondary" align="center">
-        Create your account
-      </Typography>
+      <Box>
+        <Typography variant="h1" sx={{ fontSize: '1.44rem' }}>
+          Create your account
+        </Typography>
+        <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>
+          Your name, an email and a password. That’s all it takes.
+        </Typography>
+      </Box>
       {formError && <Alert severity="error">{formError}</Alert>}
-      <Stack direction="row" spacing={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2.5}>
         <FormTextField name="firstName" control={control} label="First name" autoComplete="given-name" />
         <FormTextField name="lastName" control={control} label="Last name" autoComplete="family-name" />
       </Stack>
@@ -56,19 +65,13 @@ export function RegisterPage() {
         label="Password"
         type="password"
         autoComplete="new-password"
+        helperText="At least 8 characters, with upper and lower case letters and a number."
       />
       <PasswordStrengthMeter password={password} />
-      <FormTextField
-        name="confirmPassword"
-        control={control}
-        label="Confirm password"
-        type="password"
-        autoComplete="new-password"
-      />
       <Button type="submit" variant="contained" size="large" loading={isSubmitting}>
-        Create Account
+        Create account
       </Button>
-      <Typography variant="body2" align="center">
+      <Typography variant="body2" >
         Already have an account?{' '}
         <Link component={RouterLink} to="/login">
           Sign in

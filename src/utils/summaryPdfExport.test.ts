@@ -21,7 +21,7 @@ vi.mock('jspdf', () => {
 });
 
 const baseInput: SummaryPdfInput = {
-  title: 'Monthly Summary',
+  title: 'Monthly summary',
   periodLabel: 'March 2026',
   currency: 'INR',
   income: 50000,
@@ -49,7 +49,7 @@ describe('buildSummaryPdf', () => {
     const textSpy = vi.spyOn(jsPDF.prototype, 'text');
     buildSummaryPdf(baseInput);
     const written = textSpy.mock.calls.map((call) => call[0]);
-    expect(written).toContain('Monthly Summary');
+    expect(written).toContain('Monthly summary');
     expect(written).toContain('March 2026');
     expect(written.some((t) => String(t).includes('Income'))).toBe(true);
     expect(written.some((t) => String(t).includes('Food'))).toBe(true);
